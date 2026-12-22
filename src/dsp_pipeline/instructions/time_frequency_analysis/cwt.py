@@ -6,9 +6,9 @@ import numpy as np
 import polars as pl
 import pywt
 
-from data_analysis.instructions import register_instruction
-from data_analysis.instructions._columnwise import ColumnAnalysis
-from data_analysis.instructions.time_frequency_analysis.time_frequency import (
+from dsp_pipeline.instructions import register_instruction
+from dsp_pipeline.instructions._columnwise import ColumnAnalysis
+from dsp_pipeline.instructions.time_frequency_analysis.time_frequency import (
     TimeFrequencyOperation,
 )
 
@@ -41,7 +41,7 @@ class CWT(ColumnAnalysis, TimeFrequencyOperation):
         self,
         x: np.ndarray,
         sample_rate: float,
-        start: float,
+        start: float = 0.0,
         *,
         wavelet: str = "cmor1.5-1.0",
         min_frequency: float | None = None,

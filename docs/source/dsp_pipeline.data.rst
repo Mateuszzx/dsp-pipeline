@@ -12,7 +12,7 @@ classes to suit their specific needs.
 Default available data interfaces
 ---------------------------------
 
-.. automodule:: data_analysis.data
+.. automodule:: dsp_pipeline.data
    :members:
    :show-inheritance:
    :undoc-members:

@@ -4,7 +4,7 @@ Director class for constructing data processing pipelines using a builder.
 
 from __future__ import annotations
 
-from data_analysis.pipeline import IPipeline, IPipelineBuilder
+from dsp_pipeline.pipeline import IPipeline, IPipelineBuilder
 
 
 class PipelineDirector:

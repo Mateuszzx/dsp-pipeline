@@ -9,8 +9,8 @@ from pathlib import Path
 import polars as pl
 import numpy as np
 
-from data_analysis.load.file_reader import IFileReader, register_reader
-from data_analysis.logger import LibraryLogger
+from dsp_pipeline.load.file_reader import IFileReader, register_reader
+from dsp_pipeline.logger import LibraryLogger
 
 log = LibraryLogger()
 tag = __name__

@@ -9,9 +9,9 @@ from pathlib import Path
 
 import yaml
 
-from data_analysis.load import IDataLoader, InstructionLoader
-from data_analysis.logger import LibraryLogger
-from data_analysis.pipeline import IPipeline
+from dsp_pipeline.load import IDataLoader, InstructionLoader
+from dsp_pipeline.logger import LibraryLogger
+from dsp_pipeline.pipeline import IPipeline
 
 log = LibraryLogger()
 tag = __name__

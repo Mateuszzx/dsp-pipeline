@@ -3,7 +3,7 @@ Visualization Instructions
 
 Operation Interface
 -------------------
-.. automodule:: data_analysis.instructions.visualize
+.. automodule:: dsp_pipeline.instructions.visualize
    :members: IVisualizer
    :show-inheritance:
    :undoc-members:
@@ -12,7 +12,7 @@ Operation Interface
 
 Implemented Operations
 ----------------------
-.. automodule:: data_analysis.instructions.visualize
+.. automodule:: dsp_pipeline.instructions.visualize
    :members:
    :show-inheritance:
    :exclude-members: IVisualizer

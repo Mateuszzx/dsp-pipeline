@@ -3,7 +3,7 @@ Export Instructions
 
 Operation Interface
 -------------------
-.. automodule:: data_analysis.instructions.export
+.. automodule:: dsp_pipeline.instructions.export
    :members: ExportInterface
    :show-inheritance:
    :private-members:
@@ -11,7 +11,7 @@ Operation Interface
 
 Implemented Operations
 ----------------------
-.. automodule:: data_analysis.instructions.export
+.. automodule:: dsp_pipeline.instructions.export
    :members:
    :show-inheritance:
    :exclude-members: ExportInterface

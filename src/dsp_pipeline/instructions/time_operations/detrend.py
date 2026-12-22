@@ -7,9 +7,9 @@ from typing import Any
 import polars as pl
 from scipy.signal import detrend as scipy_detrend
 
-from data_analysis.instructions import register_instruction
-from data_analysis.instructions.time_operations import TimeSeriesOperation
-from data_analysis.logger import LibraryLogger
+from dsp_pipeline.instructions import register_instruction
+from dsp_pipeline.instructions.time_operations import TimeSeriesOperation
+from dsp_pipeline.logger import LibraryLogger
 
 log = LibraryLogger()
 tag = __name__

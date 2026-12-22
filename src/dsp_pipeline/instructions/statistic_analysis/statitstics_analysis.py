@@ -7,10 +7,16 @@ from typing import Any
 
 import polars as pl
 
-from data_analysis.data import DataInterface
-from data_analysis.instructions import InstructionType, Operation
-from data_analysis.instructions._columnwise import check_columns, column_values, merge_results
-from data_analysis.logger import LibraryLogger
+from dsp_pipeline.data import DataInterface
+from dsp_pipeline.instructions import InstructionType, Operation
+from dsp_pipeline.instructions._columnwise import (
+    SAMPLE_RATE_KEY,
+    check_columns,
+    column_values,
+    merge_results,
+    resolve_sample_rate,
+)
+from dsp_pipeline.logger import LibraryLogger
 
 log = LibraryLogger()
 tag = __name__
@@ -63,6 +69,8 @@ class ColumnStatistic(StatisticsOperation):
     column per statistic, named after the instruction.
     """
 
+    needs_sample_rate: bool = False
+
     @abstractmethod
     def _reduce(self, *args: Any, **kwargs: Any) -> float:
         """
@@ -100,7 +108,11 @@ class ColumnStatistic(StatisticsOperation):
         DataInterface
         """
         cols = check_columns(data, cols)
-        values = [float(self._reduce(column_values(data, col), **(params or {}))) for col in cols]
+        options = dict(params or {})
+        rate = options.pop(SAMPLE_RATE_KEY, None)
+        if self.needs_sample_rate:
+            options[SAMPLE_RATE_KEY] = resolve_sample_rate(data, rate)
+        values = [float(self._reduce(column_values(data, col), **options)) for col in cols]
         name = self.instruction_name
         existing = data.statistics_data
         if existing is not None and name in existing.columns:

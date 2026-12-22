@@ -8,8 +8,8 @@ import argparse
 import sys
 from collections.abc import Sequence
 
-from data_analysis.files import save_results
-from data_analysis.pipeline import (
+from dsp_pipeline.files import save_results
+from dsp_pipeline.pipeline import (
     Pipeline,
     PipelineError,
     describe_operation,
@@ -31,7 +31,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     int
         Exit code.
     """
-    parser = argparse.ArgumentParser(prog="data-analysis", description="Signal analysis pipelines.")
+    parser = argparse.ArgumentParser(prog="dsp-pipeline", description="Signal analysis pipelines.")
     commands = parser.add_subparsers(dest="command", required=True)
 
     run = commands.add_parser("run", help="run a pipeline from a YAML file")

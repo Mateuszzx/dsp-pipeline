@@ -10,9 +10,9 @@ from unittest.mock import Mock, patch, MagicMock, call
 from typing import Any
 
 # Import with correct module path
-from data_analysis.instructions.visualize.visualizer import IVisualizer
-from data_analysis.data import DataInterface
-from data_analysis.instructions.instruction import InstructionType
+from dsp_pipeline.instructions.visualize.visualizer import IVisualizer
+from dsp_pipeline.data import DataInterface
+from dsp_pipeline.instructions.instruction import InstructionType
 
 
 # Concrete implementations for testing
@@ -106,7 +106,7 @@ class TestIVisualizerInterface:
 
     def test_ivisualizer_inherits_from_operation(self):
         """Test that IVisualizer inherits from Operation."""
-        from data_analysis.instructions.instruction import Operation
+        from dsp_pipeline.instructions.instruction import Operation
         assert issubclass(IVisualizer, Operation)
 
 
@@ -203,7 +203,7 @@ class TestIVisualizerExecuteMethod:
 class TestIVisualizerPltShow:
     """Tests for plt.show() behavior."""
 
-    @patch('data_analysis.instructions.visualize.visualizer.plt.show')
+    @patch('dsp_pipeline.instructions.visualize.visualizer.plt.show')
     def test_plt_show_called_with_show_results_true(self, mock_show, visualizer, sample_data_interface):
         """Test that plt.show() is called when show_results=True."""
         params = {"show_results": True}
@@ -211,7 +211,7 @@ class TestIVisualizerPltShow:
 
         mock_show.assert_called_once()
 
-    @patch('data_analysis.instructions.visualize.visualizer.plt.show')
+    @patch('dsp_pipeline.instructions.visualize.visualizer.plt.show')
     def test_plt_show_not_called_with_show_results_false(self, mock_show, visualizer, sample_data_interface):
         """Test that plt.show() is not called when show_results=False."""
         params = {"show_results": False}
@@ -219,14 +219,14 @@ class TestIVisualizerPltShow:
 
         mock_show.assert_not_called()
 
-    @patch('data_analysis.instructions.visualize.visualizer.plt.show')
+    @patch('dsp_pipeline.instructions.visualize.visualizer.plt.show')
     def test_plt_show_not_called_with_none_params(self, mock_show, visualizer, sample_data_interface):
         """Test that plt.show() is not called when params=None."""
         visualizer.execute(sample_data_interface, params=None)
 
         mock_show.assert_not_called()
 
-    @patch('data_analysis.instructions.visualize.visualizer.plt.show')
+    @patch('dsp_pipeline.instructions.visualize.visualizer.plt.show')
     def test_plt_show_not_called_without_show_results(self, mock_show, visualizer, sample_data_interface):
         """Test that plt.show() is not called when show_results not in params."""
         params = {"xlabel": "X", "ylabel": "Y"}
@@ -234,7 +234,7 @@ class TestIVisualizerPltShow:
 
         mock_show.assert_not_called()
 
-    @patch('data_analysis.instructions.visualize.visualizer.plt.show')
+    @patch('dsp_pipeline.instructions.visualize.visualizer.plt.show')
     def test_plt_show_called_after_visualize(self, mock_show, visualizer, sample_data_interface):
         """Test that plt.show() is called after _visualize."""
         params = {"show_results": True}
@@ -373,7 +373,7 @@ class TestIVisualizerInheritance:
 
     def test_method_resolution_order(self):
         """Test method resolution order."""
-        from data_analysis.instructions.instruction import Operation
+        from dsp_pipeline.instructions.instruction import Operation
 
         mro = ConcreteVisualizer.__mro__
 
@@ -453,7 +453,7 @@ class TestIVisualizerIntegration:
         assert result == data
         assert viz.plot_count > 0
 
-    @patch('data_analysis.instructions.visualize.visualizer.plt.show')
+    @patch('dsp_pipeline.instructions.visualize.visualizer.plt.show')
     def test_visualization_with_show(self, mock_show):
         """Test visualization workflow with plt.show."""
         viz = ConcreteVisualizer()

@@ -1,5 +1,5 @@
 """
-Fixed Coverage Improvement Tests for data_analysis.load module
+Fixed Coverage Improvement Tests for dsp_pipeline.load module
 
 The issue was: FileReader is abstract (IFileReader), need concrete implementation
 Solution: Use concrete CSV/JSON readers or mock the abstract class properly
@@ -12,8 +12,8 @@ import csv
 import json
 import yaml
 
-from data_analysis.load.loader import ILoader
-from data_analysis.load.data_loader import IDataLoader
+from dsp_pipeline.load.loader import ILoader
+from dsp_pipeline.load.data_loader import IDataLoader
 
 
 # â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
@@ -396,8 +396,8 @@ class TestInstructionLoaderCoverageImprovements:
 
     def test_instruction_loader_with_valid_types(self, tmp_path):
         """InstructionLoader with valid instruction types."""
-        from data_analysis.instructions import InstructionType
-        from data_analysis.load.instruction_loader import InstructionLoader
+        from dsp_pipeline.instructions import InstructionType
+        from dsp_pipeline.load.instruction_loader import InstructionLoader
 
         valid_types = [e.value for e in InstructionType]
 
@@ -423,8 +423,8 @@ class TestInstructionLoaderCoverageImprovements:
 
     def test_instruction_loader_multiple_instructions(self, tmp_path):
         """InstructionLoader with multiple instruction entries."""
-        from data_analysis.instructions import InstructionType
-        from data_analysis.load.instruction_loader import InstructionLoader
+        from dsp_pipeline.instructions import InstructionType
+        from dsp_pipeline.load.instruction_loader import InstructionLoader
 
         valid_types = [e.value for e in InstructionType]
 

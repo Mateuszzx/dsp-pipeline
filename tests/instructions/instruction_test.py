@@ -10,7 +10,7 @@ from unittest.mock import Mock, patch, MagicMock
 from dataclasses import dataclass
 from enum import Enum
 
-from data_analysis.instructions.instruction import (
+from dsp_pipeline.instructions.instruction import (
     Instruction,
     InstructionType,
     Operation,

@@ -4,8 +4,8 @@ Numerical differentiation of time series.
 
 import numpy as np
 
-from data_analysis.instructions import register_instruction
-from data_analysis.instructions.time_operations.time_series import ColumnTransform
+from dsp_pipeline.instructions import register_instruction
+from dsp_pipeline.instructions.time_operations.time_series import ColumnTransform
 
 
 @register_instruction

@@ -8,10 +8,10 @@ import numpy as np
 import polars as pl
 import pytest
 
-from data_analysis import Pipeline, PipelineError, describe_operation, read_data, save_results
-from data_analysis.cli import main
-from data_analysis.instructions import instruction
-from data_analysis.pipeline import simple_pipeline
+from dsp_pipeline import Pipeline, PipelineError, describe_operation, read_data, save_results
+from dsp_pipeline.cli import main
+from dsp_pipeline.instructions import instruction
+from dsp_pipeline.pipeline import simple_pipeline
 
 EXAMPLES = Path(__file__).parents[2] / "examples"
 T = np.arange(1000) / 1000
@@ -20,7 +20,7 @@ T = np.arange(1000) / 1000
 @pytest.fixture(autouse=True)
 def register(monkeypatch):
     """Provide the operations even if other tests cleared the global register."""
-    from data_analysis.instructions import frequency_analysis, statistic_analysis, time_operations
+    from dsp_pipeline.instructions import frequency_analysis, statistic_analysis, time_operations
 
     classes = [
         time_operations.Detrend, time_operations.IirFilter, time_operations.Decimate,
@@ -125,7 +125,7 @@ def test_describe_operation_lists_parameters():
 
 def test_import_has_no_side_effects(tmp_path):
     out = subprocess.run(
-        [sys.executable, "-c", "import data_analysis"],
+        [sys.executable, "-c", "import dsp_pipeline"],
         capture_output=True, text=True, check=True, cwd=tmp_path,
         env={"PYTHONPATH": ":".join(p for p in sys.path if p), "HOME": str(tmp_path)},
     )

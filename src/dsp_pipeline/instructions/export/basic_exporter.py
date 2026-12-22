@@ -4,9 +4,9 @@ Basic Exporter Module, based on the polars io interface.
 
 from typing import Any
 
-from data_analysis.data import DataInterface
-from data_analysis.instructions import register_instruction
-from data_analysis.logger import LibraryLogger
+from dsp_pipeline.data import DataInterface
+from dsp_pipeline.instructions import register_instruction
+from dsp_pipeline.logger import LibraryLogger
 
 from .exporter import ExportInterface
 

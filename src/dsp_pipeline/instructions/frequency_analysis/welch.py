@@ -6,9 +6,9 @@ import numpy as np
 import polars as pl
 from scipy import signal
 
-from data_analysis.instructions import register_instruction
-from data_analysis.instructions._columnwise import ColumnAnalysis
-from data_analysis.instructions.frequency_analysis.frequency import FrequencyOperation
+from dsp_pipeline.instructions import register_instruction
+from dsp_pipeline.instructions._columnwise import ColumnAnalysis
+from dsp_pipeline.instructions.frequency_analysis.frequency import FrequencyOperation
 
 
 @register_instruction
@@ -34,7 +34,7 @@ class Welch(ColumnAnalysis, FrequencyOperation):
         self,
         x: np.ndarray,
         sample_rate: float,
-        start: float,
+        start: float = 0.0,
         *,
         window: str = "hann",
         nperseg: int = 256,

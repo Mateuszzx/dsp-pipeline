@@ -8,16 +8,16 @@ import numpy as np
 import polars as pl
 from scipy import signal
 
-from data_analysis.data import DataInterface
-from data_analysis.instructions import register_instruction
-from data_analysis.instructions._columnwise import (
+from dsp_pipeline.data import DataInterface
+from dsp_pipeline.instructions import register_instruction
+from dsp_pipeline.instructions._columnwise import (
     SAMPLE_RATE_KEY,
     check_columns,
     column_values,
     merge_results,
     resolve_sample_rate,
 )
-from data_analysis.instructions.frequency_analysis.frequency import FrequencyOperation
+from dsp_pipeline.instructions.frequency_analysis.frequency import FrequencyOperation
 
 
 @register_instruction

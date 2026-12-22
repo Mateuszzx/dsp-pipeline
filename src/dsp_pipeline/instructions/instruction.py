@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import Any
 
-from data_analysis.logger import LibraryLogger
+from dsp_pipeline.logger import LibraryLogger
 
 log = LibraryLogger()
 tag = __name__

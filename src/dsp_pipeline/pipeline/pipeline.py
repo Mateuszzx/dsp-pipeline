@@ -6,8 +6,8 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 
-from data_analysis.logger import LibraryLogger
-from data_analysis.data import DataInterface
+from dsp_pipeline.logger import LibraryLogger
+from dsp_pipeline.data import DataInterface
 
 log = LibraryLogger()
 tag = __name__

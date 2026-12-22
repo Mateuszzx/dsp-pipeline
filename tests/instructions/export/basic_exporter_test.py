@@ -13,9 +13,9 @@ import os
 from pathlib import Path
 import polars as pl
 
-from data_analysis.instructions.export.basic_exporter import BasicExporter
-from data_analysis.data import DataInterface
-from data_analysis.instructions.instruction import InstructionType
+from dsp_pipeline.instructions.export.basic_exporter import BasicExporter
+from dsp_pipeline.data import DataInterface
+from dsp_pipeline.instructions.instruction import InstructionType
 
 
 @pytest.fixture
@@ -66,7 +66,7 @@ class TestBasicExporterClass:
     
     def test_basic_exporter_inherits_from_export_interface(self):
         """Test that BasicExporter inherits from ExportInterface."""
-        from data_analysis.instructions.export.exporter import ExportInterface
+        from dsp_pipeline.instructions.export.exporter import ExportInterface
         assert issubclass(BasicExporter, ExportInterface)
     
     def test_instruction_name_is_basic_export(self):
@@ -81,7 +81,7 @@ class TestBasicExporterClass:
     
     def test_basic_exporter_is_registered(self):
         """Test that BasicExporter is registered."""
-        from data_analysis.instructions.instruction import INSTRUCTION_REGISTER
+        from dsp_pipeline.instructions.instruction import INSTRUCTION_REGISTER
         assert "basic_export" in INSTRUCTION_REGISTER
 
 

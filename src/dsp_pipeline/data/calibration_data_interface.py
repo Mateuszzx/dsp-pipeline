@@ -4,7 +4,7 @@ Interface for handling calibration data.
 
 from typing import Any
 
-from data_analysis.data import DataInterface
+from dsp_pipeline.data import DataInterface
 
 
 class CalibrationDataInterface(DataInterface):

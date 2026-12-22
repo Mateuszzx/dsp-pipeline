@@ -15,7 +15,7 @@ import pytest
 from unittest.mock import Mock, patch
 from pathlib import Path
 
-from data_analysis.logger.logger import (
+from dsp_pipeline.logger.logger import (
     ColorFormatter,
     SingletonMeta,
     SingletonABCMeta,

@@ -12,9 +12,9 @@ import tempfile
 import os
 from pathlib import Path
 
-from data_analysis.instructions.export.exporter import ExportInterface
-from data_analysis.data import DataInterface
-from data_analysis.instructions.instruction import InstructionType
+from dsp_pipeline.instructions.export.exporter import ExportInterface
+from dsp_pipeline.data import DataInterface
+from dsp_pipeline.instructions.instruction import InstructionType
 
 
 # Concrete implementations for testing
@@ -140,7 +140,7 @@ class TestExportInterfaceBasics:
 
     def test_export_interface_inherits_from_operation(self):
         """Test that ExportInterface inherits from Operation."""
-        from data_analysis.instructions.instruction import Operation
+        from dsp_pipeline.instructions.instruction import Operation
         assert issubclass(ExportInterface, Operation)
 
 
@@ -388,7 +388,7 @@ class TestExportDataInterfaceHandling:
 class TestExportLogging:
     """Tests for logging behavior."""
 
-    @patch('data_analysis.instructions.export.exporter.log')
+    @patch('dsp_pipeline.instructions.export.exporter.log')
     def test_logs_error_when_path_missing(self, mock_log, exporter, sample_data_interface):
         """Test that error is logged when path is missing."""
         cols = ["col1"]
@@ -400,7 +400,7 @@ class TestExportLogging:
         error_call = mock_log.error.call_args
         assert "path" in error_call[0][1].lower() or "path" in str(error_call).lower()
 
-    @patch('data_analysis.instructions.export.exporter.log')
+    @patch('dsp_pipeline.instructions.export.exporter.log')
     def test_logs_error_when_columns_missing(self, mock_log, exporter, sample_data_interface):
         """Test that error is logged when columns are missing."""
         params = {"path": "/test/path"}
@@ -549,7 +549,7 @@ class TestExportInheritance:
 
     def test_method_resolution_order(self):
         """Test method resolution order."""
-        from data_analysis.instructions.instruction import Operation
+        from dsp_pipeline.instructions.instruction import Operation
 
         mro = ConcreteExporter.__mro__
 

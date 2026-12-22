@@ -8,16 +8,16 @@ from typing import Any
 import numpy as np
 import polars as pl
 
-from data_analysis.data import DataInterface
-from data_analysis.instructions import InstructionType, Operation
-from data_analysis.instructions._columnwise import (
+from dsp_pipeline.data import DataInterface
+from dsp_pipeline.instructions import InstructionType, Operation
+from dsp_pipeline.instructions._columnwise import (
     SAMPLE_RATE_KEY,
     TIME_COLUMN,
     check_columns,
     column_values,
     resolve_sample_rate,
 )
-from data_analysis.logger import LibraryLogger
+from dsp_pipeline.logger import LibraryLogger
 
 log = LibraryLogger()
 tag = __name__

@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from data_analysis import Pipeline
+from dsp_pipeline import Pipeline
 
 pipeline = (
     Pipeline()

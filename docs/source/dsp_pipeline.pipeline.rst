@@ -9,7 +9,7 @@ This enables users to create complex data analysis workflows by chaining togethe
 Pipeline Interface
 ---------------
 
-.. automodule:: data_analysis.pipeline
+.. automodule:: dsp_pipeline.pipeline
    :members: IPipeline
    :show-inheritance:
    :undoc-members:
@@ -17,7 +17,7 @@ Pipeline Interface
 
 Factory Classes
 ----------------
-.. automodule:: data_analysis.pipeline
+.. automodule:: dsp_pipeline.pipeline
    :members:
    :show-inheritance:
    :exclude-members: IPipeline

@@ -14,9 +14,9 @@ from typing import Any
 
 import yaml
 
-from data_analysis.data import DataInterface
-from data_analysis.load import ILoader
-from data_analysis.logger import LibraryLogger
+from dsp_pipeline.data import DataInterface
+from dsp_pipeline.load import ILoader
+from dsp_pipeline.logger import LibraryLogger
 
 log = LibraryLogger()
 tag = __name__

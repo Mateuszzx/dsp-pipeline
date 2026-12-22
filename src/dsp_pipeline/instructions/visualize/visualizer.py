@@ -7,8 +7,8 @@ from typing import Any
 
 import matplotlib.pyplot as plt
 
-from data_analysis.data import DataInterface
-from data_analysis.instructions.instruction import Operation, InstructionType
+from dsp_pipeline.data import DataInterface
+from dsp_pipeline.instructions.instruction import Operation, InstructionType
 
 
 class IVisualizer(Operation):

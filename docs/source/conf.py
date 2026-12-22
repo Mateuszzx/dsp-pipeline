@@ -8,7 +8,7 @@ sys.path.insert(0, os.path.abspath('../../src'))
 # -- Project information -----------------------------------------------------
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#project-information
 
-project = 'data-analysis-software'
+project = 'dsp-pipeline'
 copyright = '2026, Mateusz Wójcik'
 author = 'Mateusz Wójcik'
 release = '0.0.1'
@@ -32,5 +32,5 @@ exclude_patterns = []
 html_theme = 'sphinx_rtd_theme'
 html_static_path = ['_static']
 html_logo = '../assets/logo.png'
-html_title = 'Data Analysis Software'
+html_title = 'dsp_pipeline'
 html_favicon = '../assets/favicon.ico'

@@ -7,11 +7,11 @@ import numpy as np
 import polars as pl
 import pytest
 
-from data_analysis.data import DataInterface
-from data_analysis.instructions.frequency_analysis import FFT, Bode, Welch
-from data_analysis.instructions.statistic_analysis import Mean, Std
-from data_analysis.instructions.time_frequency_analysis import CWT, DWT, STFT
-from data_analysis.instructions.time_operations import (
+from dsp_pipeline.data import DataInterface
+from dsp_pipeline.instructions.frequency_analysis import FFT, Bode, Welch
+from dsp_pipeline.instructions.statistic_analysis import Mean, Std
+from dsp_pipeline.instructions.time_frequency_analysis import CWT, DWT, STFT
+from dsp_pipeline.instructions.time_operations import (
     Convolve,
     Decimate,
     Derivative,
@@ -51,7 +51,7 @@ def x(data, col="x"):
 def test_all_operations_are_registered_on_import(tmp_path):
     # In a fresh process, because other tests clear the register.
     code = (
-        "from data_analysis.instructions.instruction import INSTRUCTION_REGISTER as r;"
+        "from dsp_pipeline.instructions.instruction import INSTRUCTION_REGISTER as r;"
         "print(' '.join(sorted(r)))"
     )
     env = {"PYTHONPATH": ":".join(p for p in sys.path if p)}

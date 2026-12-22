@@ -1,5 +1,5 @@
 """
-Tests for data_analysis.data module.
+Tests for dsp_pipeline.data module.
 
 Tests cover:
 - DataInterface base class
@@ -11,7 +11,7 @@ import pytest
 import polars as pl
 from typing import Any
 
-from data_analysis.data import DataInterface, CalibrationDataInterface
+from dsp_pipeline.data import DataInterface, CalibrationDataInterface
 
 
 # --- Concrete implementation for testing abstract DataInterface ---
@@ -201,17 +201,17 @@ class TestDataModule:
 
     def test_module_exports_data_interface(self):
         """Test that DataInterface is exported from module."""
-        from data_analysis.data import DataInterface as DI
+        from dsp_pipeline.data import DataInterface as DI
         assert DI is DataInterface
 
     def test_module_exports_calibration_data_interface(self):
         """Test that CalibrationDataInterface is exported from module."""
-        from data_analysis.data import CalibrationDataInterface as CDI
+        from dsp_pipeline.data import CalibrationDataInterface as CDI
         assert CDI is CalibrationDataInterface
 
     def test_module_all_contains_correct_exports(self):
         """Test that __all__ contains the correct exports."""
-        import data_analysis.data as data_module
+        import dsp_pipeline.data as data_module
         
         expected_exports = ["DataInterface", "CalibrationDataInterface"]
         assert data_module.__all__ == expected_exports

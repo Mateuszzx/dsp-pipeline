@@ -4,12 +4,16 @@ Functions for reading signals from files and saving analysis results.
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+import copy
+from collections.abc import Iterable, Mapping
 from pathlib import Path
 from typing import Any
 
-from data_analysis.data import DataInterface
-from data_analysis.load import read_file
+import numpy as np
+import polars as pl
+
+from dsp_pipeline.data import DataInterface
+from dsp_pipeline.load import read_file
 
 RESULT_KINDS = ("time", "frequency", "time_frequency", "statistics")
 
@@ -57,6 +61,51 @@ def read_data(
     if sample_rate is not None:
         info["sample_rate"] = sample_rate
     return DataInterface(id=path.stem, metadata=info, data=frame)
+
+
+def to_data(data: Any, sample_rate: float | None = None) -> DataInterface:
+    """
+    Wrap data that is already in memory.
+
+    Parameters
+    ----------
+    data : Any
+        DataInterface, Polars or Pandas DataFrame, mapping of column names to values, or a
+        one-dimensional array or list, which becomes the column ``x``.
+    sample_rate : float | None
+        Sample rate in Hz. Not needed if there is a ``time`` column in seconds.
+
+    Returns
+    -------
+    DataInterface
+        A new object; the input is not modified.
+
+    Raises
+    ------
+    TypeError
+        If the data cannot be converted.
+    """
+    if isinstance(data, DataInterface):
+        result = copy.copy(data)
+        result.metadata = dict(data.metadata or {})
+    else:
+        if isinstance(data, pl.DataFrame):
+            frame = data
+        elif isinstance(data, Mapping):
+            frame = pl.DataFrame(dict(data))
+        elif hasattr(data, "columns") and hasattr(data, "to_numpy"):  # Pandas, without needing it
+            frame = pl.DataFrame({str(name): data[name].to_numpy() for name in data.columns})
+        elif np.ndim(data) == 1:
+            frame = pl.DataFrame({"x": np.asarray(data)})
+        else:
+            raise TypeError(
+                f"Cannot use {type(data).__name__} as data; pass a DataFrame, a mapping of column "
+                "names to values, or a one-dimensional array."
+            )
+        result = DataInterface(id="data", metadata={}, data=frame)
+    if sample_rate is not None:
+        result.metadata["sample_rate"] = sample_rate
+    return result
 
 
 def find_files(pattern: str | Path) -> list[Path]:

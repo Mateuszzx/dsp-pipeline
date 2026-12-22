@@ -1,9 +1,9 @@
 """
-Entry point for ``python -m data_analysis``.
+Entry point for ``python -m dsp_pipeline``.
 """
 
 import sys
 
-from data_analysis.cli import main
+from dsp_pipeline.cli import main
 
 sys.exit(main())

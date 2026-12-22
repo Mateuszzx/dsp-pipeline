@@ -1,5 +1,5 @@
 """
-Tests for the data_analysis.pipeline module.
+Tests for the dsp_pipeline.pipeline module.
 
 Covers:
 - IPipeline abstract class (pipeline.py)
@@ -12,7 +12,7 @@ import pytest
 from pathlib import Path
 from unittest.mock import MagicMock, patch, mock_open
 
-from data_analysis.pipeline import IPipeline, IPipelineBuilder, PipelineDirector
+from dsp_pipeline.pipeline import IPipeline, IPipelineBuilder, PipelineDirector
 
 
 
@@ -56,7 +56,7 @@ def mock_config_file():
 @pytest.fixture
 def builder(mock_config_file):
     """Return a ConcretePipelineBuilder with mocked config."""
-    with patch("data_analysis.pipeline.builder.InstructionLoader"):
+    with patch("dsp_pipeline.pipeline.builder.InstructionLoader"):
         return ConcretePipelineBuilder(main_config_path="config/main.yaml")
 
 
@@ -231,7 +231,7 @@ class TestIPipelineBuilder:
 
     def test_configure_instruction_loader_sets_loader(self, builder):
         """_configure_instruction_loader sets _instruction_loader."""
-        with patch("data_analysis.pipeline.builder.InstructionLoader") as mock_il:
+        with patch("dsp_pipeline.pipeline.builder.InstructionLoader") as mock_il:
             builder._configure_instruction_loader()
             mock_il.assert_called_once()
             assert builder._instruction_loader is not None
@@ -331,23 +331,23 @@ class TestPipelineModuleExports:
     """Tests for pipeline module __init__.py exports."""
 
     def test_ipipeline_is_exported(self):
-        """IPipeline is exported from data_analysis.pipeline."""
-        from data_analysis.pipeline import IPipeline as IP
+        """IPipeline is exported from dsp_pipeline.pipeline."""
+        from dsp_pipeline.pipeline import IPipeline as IP
         assert IP is IPipeline
 
     def test_ipipeline_builder_is_exported(self):
-        """IPipelineBuilder is exported from data_analysis.pipeline."""
-        from data_analysis.pipeline import IPipelineBuilder as IPB
+        """IPipelineBuilder is exported from dsp_pipeline.pipeline."""
+        from dsp_pipeline.pipeline import IPipelineBuilder as IPB
         assert IPB is IPipelineBuilder
 
     def test_pipeline_director_is_exported(self):
-        """PipelineDirector is exported from data_analysis.pipeline."""
-        from data_analysis.pipeline import PipelineDirector as PD
+        """PipelineDirector is exported from dsp_pipeline.pipeline."""
+        from dsp_pipeline.pipeline import PipelineDirector as PD
         assert PD is PipelineDirector
 
     def test_module_all_contains_correct_exports(self):
         """__all__ contains all expected exports."""
-        import data_analysis.pipeline as m
+        import dsp_pipeline.pipeline as m
         assert "IPipeline" in m.__all__
         assert "IPipelineBuilder" in m.__all__
         assert "PipelineDirector" in m.__all__

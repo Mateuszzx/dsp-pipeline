@@ -10,8 +10,8 @@ from pathlib import Path
 from unittest.mock import patch, mock_open, MagicMock
 import yaml
 
-from data_analysis.instructions import Instruction, InstructionType
-from data_analysis.load.instruction_loader import InstructionLoader, _load_instruction
+from dsp_pipeline.instructions import Instruction, InstructionType
+from dsp_pipeline.load.instruction_loader import InstructionLoader, _load_instruction
 
 
  # TEST DATA - Use valid InstructionType values

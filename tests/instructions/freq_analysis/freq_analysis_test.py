@@ -12,9 +12,9 @@ import numpy as np
 import polars as pl
 from scipy import signal
 
-from data_analysis.instructions.frequency_analysis.frequency import FrequencyOperation
-from data_analysis.data import DataInterface
-from data_analysis.instructions.instruction import InstructionType, Operation
+from dsp_pipeline.instructions.frequency_analysis.frequency import FrequencyOperation
+from dsp_pipeline.data import DataInterface
+from dsp_pipeline.instructions.instruction import InstructionType, Operation
 
 
 # Concrete implementations for testing

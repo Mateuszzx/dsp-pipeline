@@ -13,7 +13,7 @@ from unittest.mock import MagicMock, patch, mock_open
 import polars as pl
 import numpy as np
 
-from data_analysis.load.file_reader import (
+from dsp_pipeline.load.file_reader import (
     register_reader,
     read_file,
     IFileReader,

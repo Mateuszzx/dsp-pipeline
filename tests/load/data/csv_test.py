@@ -13,7 +13,7 @@ from typing import Any
 
 # Import the reader class
 try:
-    from data_analysis.load.data.csv_reader import CSVFileReader
+    from dsp_pipeline.load.data.csv_reader import CSVFileReader
 except ImportError:
     pytestmark = pytest.mark.skip(reason="csv_reader module not available")
 

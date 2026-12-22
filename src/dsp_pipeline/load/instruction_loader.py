@@ -6,9 +6,9 @@ and provides methods for loading and processing
 
 from __future__ import annotations
 
-from data_analysis.instructions import Instruction, InstructionType
-from data_analysis.load import ILoader
-from data_analysis.logger import LibraryLogger
+from dsp_pipeline.instructions import Instruction, InstructionType
+from dsp_pipeline.load import ILoader
+from dsp_pipeline.logger import LibraryLogger
 
 log = LibraryLogger()
 tag = __name__

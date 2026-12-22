@@ -2,7 +2,7 @@ import threading
 from abc import ABC, abstractmethod
 import pytest
 
-from data_analysis._singleton import SingletonABCMeta
+from dsp_pipeline._singleton import SingletonABCMeta
 
 
 

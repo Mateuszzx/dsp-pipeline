@@ -11,13 +11,48 @@ You need [uv](https://docs.astral.sh/uv/) and Python 3.12 or newer. In this fold
 uv sync
 ```
 
-To use the package in another project, run `uv add /path/to/dsp_pipeline` there. The package is
-imported as `data_analysis`.
+## Use it in another project
 
-## Use it from Python
+Add it to that project, from a folder on your computer or as a git submodule:
+
+```bash
+uv add --editable /path/to/dsp_pipeline
+
+git submodule add <repository url> libs/dsp_pipeline
+uv add --editable ./libs/dsp_pipeline
+```
+
+With pip, use `pip install -e /path/to/dsp_pipeline`.
+
+Then call single operations on your own arrays, lists or Series:
 
 ```python
-from data_analysis import Pipeline, save_results
+from dsp_pipeline import dsp
+
+clean = dsp.iir_filter(samples, sample_rate=1000, cutoff=50)   # NumPy array
+spectrum = dsp.fft(clean, sample_rate=1000)                    # Polars DataFrame
+slow, new_rate = dsp.decimate(clean, sample_rate=1000, factor=4)
+```
+
+Or define a sequence once and apply it to whatever data the project has:
+
+```python
+from dsp_pipeline import Pipeline
+
+cleanup = Pipeline().add("detrend", "x").add("iir_filter", "x", cutoff=50)
+
+result = cleanup.process(samples, sample_rate=1000)            # an array becomes column "x"
+result = cleanup.process({"x": samples}, sample_rate=1000)     # or a Pandas/Polars DataFrame
+clean = result.time_data["x"].to_numpy()
+```
+
+Your input is never modified. Invalid input raises `ValueError` or `TypeError` in `dsp`, and
+a failing step raises `PipelineError` in `Pipeline`.
+
+## Analyse files from Python
+
+```python
+from dsp_pipeline import Pipeline, save_results
 
 pipeline = (
     Pipeline()
@@ -40,7 +75,7 @@ Try the complete example with `uv run python examples/quickstart.py`.
 Describe the steps in a YAML file such as [examples/pipeline.yaml](examples/pipeline.yaml), then run:
 
 ```bash
-uv run data-analysis run examples/pipeline.yaml -o results
+uv run dsp-pipeline run examples/pipeline.yaml -o results
 ```
 
 The results are saved as `<file>_time.csv`, `<file>_frequency.csv` and so on.
@@ -48,8 +83,8 @@ The results are saved as `<file>_time.csv`, `<file>_frequency.csv` and so on.
 ## Find an operation
 
 ```bash
-uv run data-analysis operations             # list all
-uv run data-analysis operations iir_filter  # show the parameters of one
+uv run dsp-pipeline operations             # list all
+uv run dsp-pipeline operations iir_filter  # show the parameters of one
 ```
 
 ## Your data
@@ -63,30 +98,54 @@ uv run data-analysis operations iir_filter  # show the parameters of one
   (not available for `detrend`, `decimate` and `resample`).
 - `decimate` and `resample` drop the columns you do not list.
 
-## Add your own operation
+## Add your own algorithm
+
+Write a function and put `@algorithm()` above it. This works in any project; you do not need to
+change this package.
 
 ```python
 import numpy as np
-from data_analysis.instructions import register_instruction
-from data_analysis.instructions.time_operations import ColumnTransform
+from dsp_pipeline import Pipeline, algorithm
 
 
-@register_instruction
-class Clip(ColumnTransform):
-    """Limit a signal to a range."""
+@algorithm()
+def moving_rms(x, *, sample_rate, window=0.05):
+    """RMS over a sliding window in seconds."""
+    size = max(1, round(window * sample_rate))
+    return np.sqrt(np.convolve(x**2, np.ones(size) / size, mode="same"))
 
-    instruction_name = "clip"
 
-    def _transform(self, x: np.ndarray, *, limit: float) -> np.ndarray:
-        return np.clip(x, -limit, limit)
+Pipeline().add("moving_rms", "vibration", window=0.1, suffix="_rms")
 ```
 
-Once the module is imported, `.add("clip", "vibration", limit=2)` works.
+`x` is one signal as a NumPy array. `sample_rate` is filled in if your function asks for it. Say what
+the function returns with the kind:
+
+| Decorator | Return | Stored in |
+|---|---|---|
+| `@algorithm()` | array as long as `x` | `time_data` |
+| `@algorithm("statistic")` | one number | `statistics_data` |
+| `@algorithm("frequency")` | dictionary with `frequency` and values | `frequency_data` |
+| `@algorithm("time_frequency")` | dictionary with `time`, `frequency` and values | `time_frequency_data` |
+
+To use your algorithms from YAML, list the file they are in. The file is executed, so only run
+configurations you trust.
+
+```yaml
+algorithms: my_algorithms.py
+instructions:
+  - operation: moving_rms
+    columns: vibration
+    kwargs: {window: 0.1, suffix: _rms}
+```
+
+See [examples/my_algorithms.py](examples/my_algorithms.py) and
+[examples/custom.yaml](examples/custom.yaml).
 
 ## Log files
 
 Only warnings and errors are shown by default. For full logs on the console and in `logs/`, create
-`data_analysis.logger.Logger()` at the start of your program.
+`dsp_pipeline.logger.Logger()` at the start of your program.
 
 ## Develop
 

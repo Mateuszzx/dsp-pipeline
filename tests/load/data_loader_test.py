@@ -12,8 +12,8 @@ from collections.abc import Generator
 import yaml
 import platform
 
-from data_analysis.load.data_loader import IDataLoader
-from data_analysis.data import DataInterface
+from dsp_pipeline.load.data_loader import IDataLoader
+from dsp_pipeline.data import DataInterface
 
 
 class ConcreteDataLoader(IDataLoader):
@@ -432,7 +432,7 @@ class TestCheckConfigExceptionHandling:
         # Should contain the error message
         assert "Configuration not loaded" in error_msg
     
-    @patch('data_analysis.load.data_loader.log')
+    @patch('dsp_pipeline.load.data_loader.log')
     def test_check_config_logs_error_on_exception(self, mock_log, loader_instance):
         """Test that _check_config logs error when exception occurs."""
         loader_instance._config = None
@@ -445,7 +445,7 @@ class TestCheckConfigExceptionHandling:
         # Verify that log.error was called
         assert mock_log.error.called
     
-    @patch('data_analysis.load.data_loader.log')
+    @patch('dsp_pipeline.load.data_loader.log')
     def test_check_config_error_log_contains_message(self, mock_log, loader_instance):
         """Test that error log contains the exception message."""
         loader_instance._config = None
@@ -460,7 +460,7 @@ class TestCheckConfigExceptionHandling:
         logged_message = mock_log.error.call_args[0][1]
         assert "Configuration not loaded" in logged_message
     
-    @patch('data_analysis.load.data_loader.log')
+    @patch('dsp_pipeline.load.data_loader.log')
     def test_check_config_error_log_called_with_tag(self, mock_log, loader_instance):
         """Test that log.error is called with correct tag."""
         loader_instance._config = None
@@ -487,7 +487,7 @@ class TestCheckConfigExceptionHandling:
         
         assert not exception_raised
     
-    @patch('data_analysis.load.data_loader.log')
+    @patch('dsp_pipeline.load.data_loader.log')
     def test_check_config_exception_chain(self, mock_log, loader_instance):
         """Test that exception maintains proper chain (from e)."""
         loader_instance._config = None
@@ -511,7 +511,7 @@ class TestCheckConfigExceptionHandling:
         
         assert "Configuration not loaded" in str(exc_info.value)
     
-    @patch('data_analysis.load.data_loader.log')
+    @patch('dsp_pipeline.load.data_loader.log')
     def test_check_config_logs_before_raising(self, mock_log, loader_instance):
         """Test that error is logged before exception is raised."""
         loader_instance._config = None

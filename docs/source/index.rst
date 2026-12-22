@@ -1,10 +1,10 @@
-.. data-analysis-software documentation master file, created by
+.. dsp-pipeline documentation master file, created by
    sphinx-quickstart on Mon Aug 24 13:39:41 2026.
    You can adapt this file completely to your liking, but it should at least
    contain the root `toctree` directive.
 
-Data Analysis Software
-======================
+dsp_pipeline
+============
 
 Add your content using ``reStructuredText`` syntax. See the
 `reStructuredText <https://www.sphinx-doc.org/en/master/usage/restructuredtext/index.html>`_

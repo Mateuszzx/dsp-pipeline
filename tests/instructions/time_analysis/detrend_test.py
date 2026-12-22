@@ -23,9 +23,9 @@ import numpy as np
 import polars as pl
 from scipy.signal import detrend as scipy_detrend
 
-from data_analysis.instructions.time_operations.detrend import Detrend
-from data_analysis.data import DataInterface
-from data_analysis.instructions.instruction import InstructionType
+from dsp_pipeline.instructions.time_operations.detrend import Detrend
+from dsp_pipeline.data import DataInterface
+from dsp_pipeline.instructions.instruction import InstructionType
 
 
 # ============================================================================
@@ -124,7 +124,7 @@ class TestDetrendBasics:
     
     def test_detrend_inherits_from_time_series_operation(self):
         """Test that Detrend inherits from TimeSeriesOperation."""
-        from data_analysis.instructions.time_operations import TimeSeriesOperation
+        from dsp_pipeline.instructions.time_operations import TimeSeriesOperation
         assert issubclass(Detrend, TimeSeriesOperation)
     
     def test_instruction_name_is_detrend(self, detrend_operation):

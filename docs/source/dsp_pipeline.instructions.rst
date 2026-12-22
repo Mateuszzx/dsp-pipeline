@@ -10,12 +10,12 @@ Submodules
 .. toctree::
    :maxdepth: 3
 
-   data_analysis.instructions.time_operations
-   data_analysis.instructions.frequency_analysis
-   data_analysis.instructions.time_frequency_analysis
-   data_analysis.instructions.statistic_analysis
-   data_analysis.instructions.visualize
-   data_analysis.instructions.export
+   dsp_pipeline.instructions.time_operations
+   dsp_pipeline.instructions.frequency_analysis
+   dsp_pipeline.instructions.time_frequency_analysis
+   dsp_pipeline.instructions.statistic_analysis
+   dsp_pipeline.instructions.visualize
+   dsp_pipeline.instructions.export
 
 
 
@@ -23,7 +23,7 @@ Instruction interface structure
 ---------------------------------
 
 
-.. automodule:: data_analysis.instructions.instruction
+.. automodule:: dsp_pipeline.instructions.instruction
    :members:
    :show-inheritance:
    :undoc-members:

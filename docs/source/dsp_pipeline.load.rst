@@ -2,14 +2,14 @@ Parameters Loading
 ===================
 
 Parameters loading is a crucial step in data analysis, as it allows for the configuration and customization of the
-analysis process. The `data_analysis.load` module provides a set of interfaces and classes to facilitate the loading
+analysis process. The `dsp_pipeline.load` module provides a set of interfaces and classes to facilitate the loading
 of parameters from various sources, such as files or databases.
 
 
 General Loader Interface
 ------------------------
 
-.. automodule:: data_analysis.load
+.. automodule:: dsp_pipeline.load
    :members: ILoader
    :show-inheritance:
    :undoc-members:
@@ -18,7 +18,7 @@ General Loader Interface
 
 Specific Loader Interface
 -------------------------
-.. automodule:: data_analysis.load
+.. automodule:: dsp_pipeline.load
    :members:
    :show-inheritance:
    :undoc-members:
@@ -27,7 +27,7 @@ Specific Loader Interface
 
 Data Loading
 ----------------
-.. automodule:: data_analysis.load.data
+.. automodule:: dsp_pipeline.load.data
    :members:
    :show-inheritance:
    :undoc-members:

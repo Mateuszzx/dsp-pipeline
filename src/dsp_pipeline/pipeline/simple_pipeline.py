@@ -4,25 +4,24 @@ Ready to use pipeline that needs no subclassing.
 
 from __future__ import annotations
 
-import copy
 import difflib
 import inspect
 from collections.abc import Iterable, Iterator
 from pathlib import Path
 from typing import Any
 
-import polars as pl
 import yaml
 
-from data_analysis.data import DataInterface
-from data_analysis.files import find_files, read_data
-from data_analysis.instructions.instruction import (
+from dsp_pipeline.custom import load_algorithms
+from dsp_pipeline.data import DataInterface
+from dsp_pipeline.files import find_files, read_data, to_data
+from dsp_pipeline.instructions.instruction import (
     INSTRUCTION_REGISTER,
     Instruction,
     InstructionType,
     execute_instruction,
 )
-from data_analysis.pipeline.pipeline import IPipeline
+from dsp_pipeline.pipeline.pipeline import IPipeline
 
 
 class PipelineError(Exception):
@@ -220,14 +219,17 @@ class Pipeline(IPipeline):
         )
         return [self.process(data) for data in items]
 
-    def process(self, data: DataInterface | pl.DataFrame | str | Path) -> DataInterface:
+    def process(self, data: Any, sample_rate: float | None = None) -> DataInterface:
         """
         Process a single signal. The input is not modified.
 
         Parameters
         ----------
-        data : DataInterface | pl.DataFrame | str | Path
-            Data to process, or a file to read it from.
+        data : Any
+            Path of a file, DataInterface, Polars or Pandas DataFrame, mapping of column names to
+            values, or a one-dimensional array, which becomes the column ``x``.
+        sample_rate : float | None
+            Sample rate in Hz. Not needed if there is a ``time`` column in seconds.
 
         Returns
         -------
@@ -240,14 +242,11 @@ class Pipeline(IPipeline):
         """
         if isinstance(data, (str, Path)):
             data = read_data(data)
-        elif isinstance(data, pl.DataFrame):
-            data = DataInterface(id="data", metadata={}, data=data)
-        # A shallow copy is enough: data frames are replaced by the operations, never modified.
-        result = copy.copy(data)
-        result.metadata = dict(data.metadata or {})
+        result = to_data(data, sample_rate)
+        name = result.id
 
         for number, step in enumerate(self.instruction_set, start=1):
-            where = f"Step {number} ({step.operation}) failed for '{data.id}'"
+            where = f"Step {number} ({step.operation}) failed for '{name}'"
             try:
                 if step.type is InstructionType.TIMESERIES_OPERATION:
                     self._check_columns(result, step.columns)
@@ -288,8 +287,9 @@ class Pipeline(IPipeline):
         Parameters
         ----------
         path : str | Path
-            YAML file with a list of ``instructions`` and an optional ``data`` section. Data paths
-            are relative to the folder of this file.
+            YAML file with a list of ``instructions``, and optionally ``data`` to process and
+            ``algorithms``, Python files with your own operations. These files are executed, so
+            only use configurations you trust. Paths are relative to the folder of this file.
 
         Returns
         -------
@@ -306,7 +306,13 @@ class Pipeline(IPipeline):
                 config = yaml.safe_load(file)
             except yaml.YAMLError as error:
                 raise PipelineError(f"'{path}' is not valid YAML: {error}") from error
-        _check_keys(config, {"data", "instructions"}, f"'{path}'")
+        _check_keys(config, {"algorithms", "data", "instructions"}, f"'{path}'")
+        sources = config.get("algorithms") or []
+        for source in [sources] if isinstance(sources, str) else sources:
+            try:
+                load_algorithms(path.parent / source)
+            except Exception as error:
+                raise PipelineError(f"Cannot load algorithms from '{source}': {error}") from error
         steps = config.get("instructions")
         if not isinstance(steps, list) or not steps:
             raise PipelineError(f"'{path}' must contain a list of 'instructions'.")

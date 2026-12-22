@@ -5,8 +5,8 @@ Interface for frequency analysis operations.
 from abc import abstractmethod
 from typing import Any
 
-from data_analysis.instructions import InstructionType, Operation
-from data_analysis.logger import LibraryLogger
+from dsp_pipeline.instructions import InstructionType, Operation
+from dsp_pipeline.logger import LibraryLogger
 
 log = LibraryLogger()
 tag = __name__

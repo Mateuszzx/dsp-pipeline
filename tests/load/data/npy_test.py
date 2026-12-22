@@ -12,7 +12,7 @@ import numpy as np
 import polars as pl
 from typing import Any
 
-from data_analysis.load.data.npy_reader import NPYFileReader
+from dsp_pipeline.load.data.npy_reader import NPYFileReader
 
 
 @pytest.fixture
@@ -155,7 +155,7 @@ class TestNPYFileReaderNoMetadata:
 
     def test_read_without_metadata_logs_error(self, npy_reader, matrix_npy_file):
         """Test that error is logged when metadata is missing."""
-        with patch('data_analysis.load.data.npy_reader.log') as mock_log:
+        with patch('dsp_pipeline.load.data.npy_reader.log') as mock_log:
             try:
                 npy_reader.read(matrix_npy_file, metadata=None)
             except ValueError:
@@ -238,7 +238,7 @@ class TestNPYFileReaderOptions:
         """Test that options are passed to numpy.load."""
         metadata = {"columns": ["col1", "col2", "col3"]}
 
-        with patch('data_analysis.load.data.npy_reader.np.load') as mock_load:
+        with patch('dsp_pipeline.load.data.npy_reader.np.load') as mock_load:
             mock_load.return_value = np.array([[1, 2, 3], [4, 5, 6]])
 
             df = npy_reader.read(matrix_npy_file, metadata=metadata, test_option=True)
@@ -288,7 +288,7 @@ class TestNPYFileReaderDataTypes:
 class TestNPYFileReaderLogging:
     """Tests for logging behavior."""
 
-    @patch('data_analysis.load.data.npy_reader.log')
+    @patch('dsp_pipeline.load.data.npy_reader.log')
     def test_read_logs_debug_info(self, mock_log, npy_reader, matrix_npy_file):
         """Test that read logs debug information."""
         metadata = {"columns": ["a", "b", "c"]}
@@ -297,7 +297,7 @@ class TestNPYFileReaderLogging:
 
         assert mock_log.debug.called
 
-    @patch('data_analysis.load.data.npy_reader.log')
+    @patch('dsp_pipeline.load.data.npy_reader.log')
     def test_read_logs_file_path(self, mock_log, npy_reader, matrix_npy_file):
         """Test that file path is logged."""
         metadata = {"columns": ["x", "y", "z"]}
@@ -307,7 +307,7 @@ class TestNPYFileReaderLogging:
         # Verify debug was called
         assert mock_log.debug.call_count >= 1
 
-    @patch('data_analysis.load.data.npy_reader.log')
+    @patch('dsp_pipeline.load.data.npy_reader.log')
     def test_error_logging_on_exception(self, mock_log, npy_reader, test_data_dir):
         """Test that errors are logged."""
         metadata = {"columns": ["a"]}

@@ -7,7 +7,7 @@ which is used for logging messages and events during data analysis operations.
 Singleton logger class
 -----------------------
 
-.. automodule:: data_analysis.logger
+.. automodule:: dsp_pipeline.logger
    :members:
    :show-inheritance:
    :undoc-members:
@@ -18,7 +18,7 @@ Singleton logger class
 More detailed Logger class and BaseClasses
 ------------------------------------------
 
-.. automodule:: data_analysis.logger.logger
+.. automodule:: dsp_pipeline.logger.logger
    :members:
    :show-inheritance:
    :undoc-members:

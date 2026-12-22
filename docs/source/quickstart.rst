@@ -3,7 +3,7 @@ Quickstart
 
 .. code-block:: python
 
-   from data_analysis import Pipeline
+   from dsp_pipeline import Pipeline
 
    pipeline = (
        Pipeline()
@@ -18,8 +18,8 @@ The same pipeline can be stored in a YAML file, see ``examples/pipeline.yaml``:
 
 .. code-block:: bash
 
-   uv run data-analysis run examples/pipeline.yaml -o results
-   uv run data-analysis operations iir_filter
+   uv run dsp-pipeline run examples/pipeline.yaml -o results
+   uv run dsp-pipeline operations iir_filter
 
 .. toctree::
    :maxdepth: 3
