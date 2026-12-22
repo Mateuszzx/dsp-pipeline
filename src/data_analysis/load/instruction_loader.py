@@ -8,9 +8,9 @@ from __future__ import annotations
 
 from data_analysis.instructions import Instruction, InstructionType
 from data_analysis.load import ILoader
-from data_analysis.logger import Logger
+from data_analysis.logger import LibraryLogger
 
-log = Logger()
+log = LibraryLogger()
 tag = __name__
 
 

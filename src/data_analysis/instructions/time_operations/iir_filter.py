@@ -1,0 +1,83 @@
+"""
+Infinite impulse response filtering of time series.
+"""
+
+import numpy as np
+from scipy import signal
+
+from data_analysis.instructions import register_instruction
+from data_analysis.instructions.time_operations.time_series import ColumnTransform
+
+
+@register_instruction
+class IirFilter(ColumnTransform):
+    """
+    Filter a time series with an IIR filter in second order sections.
+
+    Parameters
+    ----------
+    cutoff : float | list[float]
+        Cutoff frequency in Hz, or two frequencies for bandpass and bandstop.
+    btype : str, optional
+        "lowpass", "highpass", "bandpass" or "bandstop". Default is "lowpass".
+    order : int, optional
+        Filter order. Default is 4.
+    ftype : str, optional
+        "butter", "cheby1", "cheby2", "ellip" or "bessel". Default is "butter".
+    rp : float | None, optional
+        Passband ripple in dB, required for "cheby1" and "ellip".
+    rs : float | None, optional
+        Stopband attenuation in dB, required for "cheby2" and "ellip".
+    zero_phase : bool, optional
+        Filter forwards and backwards, which removes the delay but applies the attenuation twice
+        (-6 dB at a Butterworth cutoff). Set to False for a causal filter. Default is True.
+    """
+
+    instruction_name = "iir_filter"
+    needs_sample_rate = True
+
+    def _transform(
+        self,
+        x: np.ndarray,
+        *,
+        sample_rate: float,
+        cutoff: float | list[float],
+        btype: str = "lowpass",
+        order: int = 4,
+        ftype: str = "butter",
+        rp: float | None = None,
+        rs: float | None = None,
+        zero_phase: bool = True,
+    ) -> np.ndarray:
+        """
+        Process one column.
+
+        Parameters
+        ----------
+        x : np.ndarray
+        sample_rate : float
+        cutoff : float | list[float]
+        btype : str
+        order : int
+        ftype : str
+        rp : float | None
+        rs : float | None
+        zero_phase : bool
+
+        Returns
+        -------
+        np.ndarray
+        """
+        sos = signal.iirfilter(
+            order,
+            cutoff,
+            rp=rp,
+            rs=rs,
+            btype=btype,
+            ftype=ftype,
+            fs=sample_rate,
+            output="sos",
+        )
+        if zero_phase:
+            return signal.sosfiltfilt(sos, x)
+        return np.asarray(signal.sosfilt(sos, x))

@@ -10,9 +10,9 @@ from typing import Any
 import numpy as np
 import polars as pl
 
-from data_analysis.logger import Logger
+from data_analysis.logger import LibraryLogger
 
-log = Logger()
+log = LibraryLogger()
 tag = __name__
 
 

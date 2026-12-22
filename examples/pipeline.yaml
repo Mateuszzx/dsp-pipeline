@@ -1,0 +1,17 @@
+# Run with: uv run data-analysis run examples/pipeline.yaml -o examples/results
+data:
+  files: data/*.csv     # relative to this file
+  # sample_rate: 1000   # in Hz; only needed without a "time" column in seconds
+  # columns: [time, x]  # only needed if the files have no header row
+
+instructions:
+  - operation: detrend
+    columns: [vibration]
+  - operation: iir_filter
+    columns: [vibration]
+    kwargs: {cutoff: 100, btype: lowpass}
+  - operation: fft
+    columns: [vibration]
+    kwargs: {window: hann}
+  - operation: std
+    columns: [vibration]

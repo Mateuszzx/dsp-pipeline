@@ -1,0 +1,133 @@
+"""
+Frequency response estimation from measured input and output signals.
+"""
+
+from typing import Any
+
+import numpy as np
+import polars as pl
+from scipy import signal
+
+from data_analysis.data import DataInterface
+from data_analysis.instructions import register_instruction
+from data_analysis.instructions._columnwise import (
+    SAMPLE_RATE_KEY,
+    check_columns,
+    column_values,
+    merge_results,
+    resolve_sample_rate,
+)
+from data_analysis.instructions.frequency_analysis.frequency import FrequencyOperation
+
+
+@register_instruction
+class Bode(FrequencyOperation):
+    """
+    Estimate the frequency response between an input column and one or more output columns.
+
+    The first column is the input, all others are outputs. For each output the H1 estimate is
+    stored in the frequency data as ``<output>_gain_db``, ``<output>_phase_deg`` and
+    ``<output>_coherence``. Values are only meaningful where the coherence is close to 1.
+
+    Parameters
+    ----------
+    window : str, optional
+        Window applied to each segment. Default is "hann".
+    nperseg : int, optional
+        Segment length in samples. The signal must hold more than one segment, otherwise the
+        coherence is always 1. Default is 256.
+    noverlap : int | None, optional
+        Overlap in samples. Default is half a segment.
+    """
+
+    instruction_name = "bode"
+
+    def execute(
+        self,
+        data: DataInterface,
+        cols: list[str] | None = None,
+        params: dict[str, Any] | None = None,
+    ) -> DataInterface:
+        """
+        Estimate the frequency response and store it in the frequency data.
+
+        Parameters
+        ----------
+        data : DataInterface
+        cols : list[str] | None
+            Input column followed by the output columns.
+        params : dict[str, Any] | None
+            Parameters of the operation, plus an optional ``sample_rate`` in Hz.
+
+        Returns
+        -------
+        DataInterface
+
+        Raises
+        ------
+        ValueError
+            If fewer than two columns are given.
+        """
+        source, *outputs = check_columns(data, cols)
+        if not outputs:
+            raise ValueError("Bode needs an input column and at least one output column.")
+        options = dict(params or {})
+        rate = resolve_sample_rate(data, options.pop(SAMPLE_RATE_KEY, None))
+        x = column_values(data, source)
+
+        result = data.frequency_data
+        for col in outputs:
+            table = self._response(x, column_values(data, col), rate, **options)
+            table = table.rename({c: f"{col}_{c}" for c in table.columns if c != "frequency"})
+            result = merge_results(result, table, ["frequency"])
+        data.frequency_data = result
+        return data
+
+    def _response(
+        self,
+        x: np.ndarray,
+        y: np.ndarray,
+        sample_rate: float,
+        *,
+        window: str = "hann",
+        nperseg: int = 256,
+        noverlap: int | None = None,
+    ) -> pl.DataFrame:
+        """
+        Estimate the response of one output.
+
+        Parameters
+        ----------
+        x : np.ndarray
+        y : np.ndarray
+        sample_rate : float
+        window : str
+        nperseg : int
+        noverlap : int | None
+
+        Returns
+        -------
+        pl.DataFrame
+
+        Raises
+        ------
+        ValueError
+            If the signal is not longer than one segment.
+        """
+        if x.size <= nperseg:
+            raise ValueError(f"Bode needs more than nperseg={nperseg} samples, got {x.size}.")
+        options = {"fs": sample_rate, "window": window, "nperseg": nperseg, "noverlap": noverlap}
+        frequency, pxx = signal.welch(x, **options)
+        _, pyy = signal.welch(y, **options)
+        _, pxy = signal.csd(x, y, **options)
+        # Bins without input or output power become NaN or infinite rather than an error.
+        with np.errstate(divide="ignore", invalid="ignore"):
+            response = pxy / pxx
+            return pl.DataFrame(
+                {
+                    "frequency": frequency,
+                    "gain_db": 20 * np.log10(np.abs(response)),
+                    "phase_deg": np.angle(response, deg=True),
+                    "coherence": np.abs(pxy) ** 2 / (pxx * pyy),
+                }
+            )

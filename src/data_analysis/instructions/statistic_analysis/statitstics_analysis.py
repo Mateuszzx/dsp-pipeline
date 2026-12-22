@@ -1,14 +1,18 @@
-""" "
+"""
 This module contains the StatisticsOperation class for defining statistics analysis operations.
 """
 
 from abc import abstractmethod
 from typing import Any
 
-from data_analysis.instructions import InstructionType, Operation
-from data_analysis.logger import Logger
+import polars as pl
 
-log = Logger()
+from data_analysis.data import DataInterface
+from data_analysis.instructions import InstructionType, Operation
+from data_analysis.instructions._columnwise import check_columns, column_values, merge_results
+from data_analysis.logger import LibraryLogger
+
+log = LibraryLogger()
 tag = __name__
 
 
@@ -49,3 +53,61 @@ class StatisticsOperation(Operation):
                 The processed data.
         """
         raise NotImplementedError("Subclasses must implement the execute method.")
+
+
+class ColumnStatistic(StatisticsOperation):
+    """
+    Base for operations that reduce each column to a single number.
+
+    Results are stored in the statistics data, with one row per signal in ``column`` and one
+    column per statistic, named after the instruction.
+    """
+
+    @abstractmethod
+    def _reduce(self, *args: Any, **kwargs: Any) -> float:
+        """
+        Reduce one column. Called as ``_reduce(x, **params)``.
+
+        Parameters
+        ----------
+        args : Any
+            Signal values.
+        kwargs : Any
+            Parameters from the instruction.
+
+        Returns
+        -------
+        float
+        """
+
+    def execute(
+        self,
+        data: DataInterface,
+        cols: list[str] | None = None,
+        params: dict[str, Any] | None = None,
+    ) -> DataInterface:
+        """
+        Compute the statistic for the columns and store it in the statistics data.
+
+        Parameters
+        ----------
+        data : DataInterface
+        cols : list[str] | None
+        params : dict[str, Any] | None
+
+        Returns
+        -------
+        DataInterface
+        """
+        cols = check_columns(data, cols)
+        values = [float(self._reduce(column_values(data, col), **(params or {}))) for col in cols]
+        name = self.instruction_name
+        existing = data.statistics_data
+        if existing is not None and name in existing.columns:
+            # Keep this statistic for signals that are not being recomputed.
+            old = existing.filter(~pl.col("column").is_in(cols)).select("column", name).drop_nulls()
+            cols = [*old["column"].to_list(), *cols]
+            values = [*old[name].to_list(), *values]
+        table = pl.DataFrame({"column": cols, name: values})
+        data.statistics_data = merge_results(existing, table, ["column"])
+        return data

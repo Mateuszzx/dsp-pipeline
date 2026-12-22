@@ -9,9 +9,9 @@ from scipy.signal import detrend as scipy_detrend
 
 from data_analysis.instructions import register_instruction
 from data_analysis.instructions.time_operations import TimeSeriesOperation
-from data_analysis.logger import Logger
+from data_analysis.logger import LibraryLogger
 
-log = Logger()
+log = LibraryLogger()
 tag = __name__
 
 
@@ -21,8 +21,11 @@ class Detrend(TimeSeriesOperation):
 
     Parameters
     ----------
-    method : str, optional
-            Method for detrending (e.g., linear, constant). Default is "linear".
+    type : str, optional
+            Type of detrending, "linear" or "constant". Default is "linear".
+    strict : bool, optional
+            Raise an error if a column cannot be detrended, instead of logging it and leaving the
+            column unchanged. Default is False, but ``Pipeline`` sets it to True.
     """
 
     instruction_name = "detrend"
@@ -72,6 +75,8 @@ class Detrend(TimeSeriesOperation):
                 detrended_array = scipy_detrend(array, type=params.get("type", "linear"))
                 data.time_data = data.time_data.with_columns(pl.Series(detrended_array).alias(col))
             except Exception as e:
+                if params.get("strict", False):
+                    raise
                 log.error(tag, f"Error checking column '{col}': {e}")
                 continue
 

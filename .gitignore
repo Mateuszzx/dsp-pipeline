@@ -23,3 +23,9 @@ _build/
 _sources/
 _static/
 _templates/
+
+# Test and analysis output
+coverage_html_report/
+.pytest_cache/
+/examples/results/
+logs/

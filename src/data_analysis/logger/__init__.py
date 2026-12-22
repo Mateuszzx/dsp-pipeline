@@ -2,6 +2,6 @@
 This module contains the Logger class for logging messages.
 """
 
-from .logger import Logger
+from .logger import LibraryLogger, Logger
 
-__all__ = ["Logger"]
+__all__ = ["LibraryLogger", "Logger"]

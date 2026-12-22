@@ -6,10 +6,10 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 
-from data_analysis.logger import Logger
+from data_analysis.logger import LibraryLogger
 from data_analysis.data import DataInterface
 
-log = Logger()
+log = LibraryLogger()
 tag = __name__
 
 

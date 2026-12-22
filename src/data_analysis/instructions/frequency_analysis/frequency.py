@@ -6,9 +6,9 @@ from abc import abstractmethod
 from typing import Any
 
 from data_analysis.instructions import InstructionType, Operation
-from data_analysis.logger import Logger
+from data_analysis.logger import LibraryLogger
 
-log = Logger()
+log = LibraryLogger()
 tag = __name__
 
 

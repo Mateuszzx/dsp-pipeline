@@ -8,9 +8,9 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import Any
 
-from data_analysis.logger import Logger
+from data_analysis.logger import LibraryLogger
 
-log = Logger()
+log = LibraryLogger()
 tag = __name__
 
 INSTRUCTION_REGISTER: dict[str, "Operation"] = {}

@@ -294,3 +294,71 @@ class Logger(BaseLogger):
 
         """
         self._logger.critical(f"[{tag}] {message}")
+
+
+class LibraryLogger:
+    """
+    Logger used inside the package. It only forwards messages and has no side effects.
+
+    Nothing is written to disk until an application creates a ``Logger``, which attaches the file
+    and console handlers. Before that, only warnings and errors are shown on the console.
+    """
+
+    def __init__(self) -> None:
+        """Connect to the logger that ``Logger`` configures."""
+        self._logger = logging.getLogger(__name__)
+
+    def debug(self, tag: str, message: str) -> None:
+        """
+        Forward a message with debug level.
+
+        Parameters
+        ----------
+        tag : str
+        message : str
+        """
+        self._logger.debug(f"[{tag}] {message}")
+
+    def info(self, tag: str, message: str) -> None:
+        """
+        Forward a message with info level.
+
+        Parameters
+        ----------
+        tag : str
+        message : str
+        """
+        self._logger.info(f"[{tag}] {message}")
+
+    def warning(self, tag: str, message: str) -> None:
+        """
+        Forward a message with warning level.
+
+        Parameters
+        ----------
+        tag : str
+        message : str
+        """
+        self._logger.warning(f"[{tag}] {message}")
+
+    def error(self, tag: str, message: str) -> None:
+        """
+        Forward a message with error level.
+
+        Parameters
+        ----------
+        tag : str
+        message : str
+        """
+        self._logger.error(f"[{tag}] {message}")
+
+    def critical(self, tag: str, message: str) -> None:
+        """
+        Forward a message with critical level.
+
+        Parameters
+        ----------
+        tag : str
+        message : str
+        """
+        self._logger.critical(f"[{tag}] {message}")

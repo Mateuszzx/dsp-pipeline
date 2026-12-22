@@ -13,9 +13,9 @@ from typing import Any
 
 import yaml
 
-from data_analysis.logger import Logger
+from data_analysis.logger import LibraryLogger
 
-log = Logger()
+log = LibraryLogger()
 tag = __name__
 
 

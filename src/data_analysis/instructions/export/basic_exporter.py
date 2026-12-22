@@ -6,11 +6,11 @@ from typing import Any
 
 from data_analysis.data import DataInterface
 from data_analysis.instructions import register_instruction
-from data_analysis.logger import Logger
+from data_analysis.logger import LibraryLogger
 
 from .exporter import ExportInterface
 
-log = Logger()
+log = LibraryLogger()
 tag = __name__
 
 

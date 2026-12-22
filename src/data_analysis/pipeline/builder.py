@@ -10,10 +10,10 @@ from pathlib import Path
 import yaml
 
 from data_analysis.load import IDataLoader, InstructionLoader
-from data_analysis.logger import Logger
+from data_analysis.logger import LibraryLogger
 from data_analysis.pipeline import IPipeline
 
-log = Logger()
+log = LibraryLogger()
 tag = __name__
 
 

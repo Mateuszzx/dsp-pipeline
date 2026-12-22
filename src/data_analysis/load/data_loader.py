@@ -16,9 +16,9 @@ import yaml
 
 from data_analysis.data import DataInterface
 from data_analysis.load import ILoader
-from data_analysis.logger import Logger
+from data_analysis.logger import LibraryLogger
 
-log = Logger()
+log = LibraryLogger()
 tag = __name__
 
 
