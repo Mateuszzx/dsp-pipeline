@@ -129,5 +129,5 @@ class Bode(FrequencyOperation):
                     "gain_db": 20 * np.log10(np.abs(response)),
                     "phase_deg": np.angle(response, deg=True),
                     "coherence": np.abs(pxy) ** 2 / (pxx * pyy),
-                }
+                },
             )

@@ -66,11 +66,13 @@ def test_results_are_stored_with_builtin_layout():
     assert result.time_frequency_data["time"].to_list() == [10, 11]
 
 
-@pytest.mark.parametrize("kind,returned,message", [
-    ("signal", 1.0, "must return shape"), ("signal", [1.0], "must return shape"),
-    ("frequency", {"v": [1]}, "must return the columns"),
-    ("frequency", {"frequency": [1]}, "at least one value"),
-])
+@pytest.mark.parametrize(
+    "kind,returned,message", [
+        ("signal", 1.0, "must return shape"), ("signal", [1.0], "must return shape"),
+        ("frequency", {"v": [1]}, "must return the columns"),
+        ("frequency", {"frequency": [1]}, "at least one value"),
+    ],
+)
 def test_wrong_return_value_is_explained(kind, returned, message):
     @algorithm(kind)
     def broken(x):
@@ -107,7 +109,7 @@ def test_misuse_is_explained():
 def test_yaml_loads_algorithm_file(tmp_path):
     (tmp_path / "mine.py").write_text(
         "from dsp_pipeline import algorithm\n"
-        "@algorithm('statistic')\ndef answer(x):\n    return 42\n"
+        "@algorithm('statistic')\ndef answer(x):\n    return 42\n",
     )
     config = tmp_path / "p.yaml"
     config.write_text("algorithms: [mine.py]\ninstructions: [{operation: answer, columns: x}]")

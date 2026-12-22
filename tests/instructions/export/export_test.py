@@ -580,12 +580,12 @@ class TestExportIntegration:
         assert result == sample_data_interface
         assert exporter.export_called is True
 
-    def test_multiple_exporters(self, sample_data_interface):
+    def test_multiple_exporters(self, sample_data_interface, tmp_path):
         """Test multiple exporter instances."""
         exporter1 = ConcreteExporter()
         exporter2 = FileExporter()
 
-        params = {"path": "/test/path"}
+        params = {"path": str(tmp_path / "out" / "file.csv")}
         cols = ["col1"]
 
         result1 = exporter1.execute(sample_data_interface, cols=cols, params=params)

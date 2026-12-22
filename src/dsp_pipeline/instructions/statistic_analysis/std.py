@@ -5,7 +5,7 @@ Standard deviation of time series.
 import numpy as np
 
 from dsp_pipeline.instructions import register_instruction
-from dsp_pipeline.instructions.statistic_analysis.statitstics_analysis import ColumnStatistic
+from dsp_pipeline.instructions.statistic_analysis.statistics_operation import ColumnStatistic
 
 
 @register_instruction

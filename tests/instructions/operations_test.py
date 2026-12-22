@@ -56,20 +56,22 @@ def test_all_operations_are_registered_on_import(tmp_path):
     )
     env = {"PYTHONPATH": ":".join(p for p in sys.path if p)}
     out = subprocess.run(
-        [sys.executable, "-c", code], capture_output=True, text=True, check=True, env=env, cwd=tmp_path
+        [sys.executable, "-c", code], capture_output=True, text=True, check=True, env=env, cwd=tmp_path,
     )
     assert out.stdout.splitlines()[-1].split() == sorted(
         "basic_export bode convolve cwt decimate derivative detrend dwt fft fir_filter hilbert "
         "iir_filter integral mean medfilt peak_finding plot_bode plot_histogram plot_psd plot_scalogram "
-        "plot_signal plot_spectrogram plot_spectrum resample savgol_filter std stft welch".split()
+        "plot_signal plot_spectrogram plot_spectrum resample savgol_filter std stft welch".split(),
     )
 
 
 @pytest.mark.parametrize("operation", [IirFilter(), FirFilter()])
-@pytest.mark.parametrize("btype,cutoff,expected", [
-    ("lowpass", 50, SLOW), ("highpass", 100, FAST), ("bandpass", [150, 250], FAST),
-    ("bandstop", [100, 300], SLOW),
-])
+@pytest.mark.parametrize(
+    "btype,cutoff,expected", [
+        ("lowpass", 50, SLOW), ("highpass", 100, FAST), ("bandpass", [150, 250], FAST),
+        ("bandstop", [100, 300], SLOW),
+    ],
+)
 def test_filters_separate_two_sines(operation, btype, cutoff, expected):
     data = run(operation, make(), cutoff=cutoff, btype=btype)
     np.testing.assert_allclose(x(data)[MIDDLE], expected[MIDDLE], atol=0.03)
@@ -122,10 +124,12 @@ def test_peak_finding_keeps_signal_and_marks_peaks():
     np.testing.assert_allclose(peaks, 0.025 + 0.1 * np.arange(20), atol=1e-9)
 
 
-@pytest.mark.parametrize("operation,params,rate", [
-    (Decimate(), {"factor": 4}, 250), (Resample(), {"target_rate": 250}, 250),
-    (Resample(), {"target_rate": 1500}, 1500),
-])
+@pytest.mark.parametrize(
+    "operation,params,rate", [
+        (Decimate(), {"factor": 4}, 250), (Resample(), {"target_rate": 250}, 250),
+        (Resample(), {"target_rate": 1500}, 1500),
+    ],
+)
 def test_rate_changes(operation, params, rate):
     shared = {"sample_rate": RATE}
     data = run(operation, make(metadata=shared, x=SLOW + FAST, other=SLOW), **params)

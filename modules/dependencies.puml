@@ -1,6 +1,6 @@
 @startuml pipeline
 
-title ABB Data Analysis
+title dsp_pipeline
 
 class Logger <<singleton>> {
     - log_level: LogLevel

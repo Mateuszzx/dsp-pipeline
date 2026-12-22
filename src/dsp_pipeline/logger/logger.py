@@ -5,10 +5,11 @@ This module contains the Logger class for logging messages.
 from __future__ import annotations
 
 import logging
-import threading
 import time
-from abc import ABCMeta, abstractmethod
+from abc import abstractmethod
 from pathlib import Path
+
+from dsp_pipeline._singleton import SingletonABCMeta, SingletonMeta
 
 CLI_LOG_LEVEL = logging.INFO
 
@@ -49,59 +50,6 @@ class ColorFormatter(logging.Formatter):
         # Rebuild the message so it uses our colored msg
         record.message = record.msg
         return super().format(record)
-
-
-class SingletonMeta(type):
-    """
-    This is a metaclass for creating singleton classes. Singleton classes allow only one instance.
-
-    """
-
-    _instances = {}  # Dictionary to hold the instance reference for each class.
-    _lock = threading.Lock()  # A lock to ensure thread-safe singleton instantiation.
-
-    def __call__(cls, *args, **kwargs):
-        """
-        Acquire the lock to make sure that only one thread can enter this block at a time.
-
-        Parameters
-        ----------
-        args : Any
-            Variadic arguments
-        kwargs : Any
-            Keyword arguments
-
-        """
-        with cls._lock:
-            # Check if the instance already exists for the class.
-            if cls not in cls._instances:
-                # If not, create the instance and store it in the _instances dictionary.
-                cls._instances[cls] = super().__call__(*args, **kwargs)
-        # Return the instance.
-        return cls._instances[cls]
-
-
-class SingletonABCMeta(ABCMeta, SingletonMeta):
-    """
-    This metaclass combines the features of SingletonMeta and ABCMeta.
-
-    """
-
-    def __new__(cls, name: str, bases, namespace):
-        """
-        Create a new class using the combined metaclasses.
-
-        Parameters
-        ----------
-        name : str
-            The name of the class being created.
-        bases : Any
-            The base classes of the class being created.
-        namespace : Any
-            The namespace containing the class attributes and methods.
-        """
-
-        return super().__new__(cls, name, bases, namespace)
 
 
 # BaseLogger is an abstract class with the SingletonABCMeta metaclass.

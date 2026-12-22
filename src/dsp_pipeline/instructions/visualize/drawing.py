@@ -234,7 +234,7 @@ def _results(
     missing = [c for c in cols if frame is None or f"{c}_{value}" not in frame.columns]
     if frame is None or missing:
         raise ValueError(
-            f"No '{operation}' results for {missing}; run '{operation}' on them first."
+            f"No '{operation}' results for {missing}; run '{operation}' on them first.",
         )
     return frame
 
@@ -465,7 +465,7 @@ def _draw_map(
         frequency = part["frequency"].unique().sort().to_numpy()
         if time.size < 2 or frequency.size < 2 or part.height != time.size * frequency.size:
             raise ValueError(
-                f"The '{operation}' results of '{col}' are not a grid of 2 x 2 or more."
+                f"The '{operation}' results of '{col}' are not a grid of 2 x 2 or more.",
             )
         values = part[f"{col}_{operation}"].to_numpy().reshape(time.size, frequency.size)
         if time.size > MAX_BUCKETS:

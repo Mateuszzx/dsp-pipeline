@@ -31,7 +31,7 @@ class TimeSeriesOperation(Operation):
     instruction_type = InstructionType.TIMESERIES_OPERATION
 
     def __init__(self) -> None:
-        """Foundation class for time series operations in ABB Data Analysis."""
+        """Foundation class for time series operations in the pipeline."""
         super().__init__()
 
     @abstractmethod

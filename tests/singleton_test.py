@@ -6,7 +6,7 @@ from dsp_pipeline._singleton import SingletonABCMeta
 
 
 
-    
+
 # --- Helper class used across tests ---
 class MySingleton(ABC, metaclass=SingletonABCMeta):
     @abstractmethod

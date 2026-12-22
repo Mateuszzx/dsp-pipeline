@@ -7,7 +7,6 @@ from abc import ABC, abstractmethod
 from pathlib import Path
 from typing import Any
 
-import numpy as np
 import polars as pl
 
 from dsp_pipeline.logger import LibraryLogger

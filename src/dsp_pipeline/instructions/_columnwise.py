@@ -154,7 +154,7 @@ def resolve_sample_rate(data: DataInterface, value: float | None = None) -> floa
     if TIME_COLUMN not in data.time_data.columns:
         raise ValueError(
             f"Unknown sample rate: set '{SAMPLE_RATE_KEY}' in the instruction kwargs or the "
-            f"metadata, or provide a '{TIME_COLUMN}' column in seconds."
+            f"metadata, or provide a '{TIME_COLUMN}' column in seconds.",
         )
     time = column_values(data, TIME_COLUMN)
     if time.size < 2:
@@ -185,7 +185,9 @@ def time_origin(data: DataInterface) -> float:
 
 
 def merge_results(
-    existing: pl.DataFrame | None, new: pl.DataFrame, keys: list[str]
+    existing: pl.DataFrame | None,
+    new: pl.DataFrame,
+    keys: list[str],
 ) -> pl.DataFrame:
     """
     Add new result columns to an existing result frame, matching rows on the key columns.
@@ -278,7 +280,7 @@ class ColumnAnalysis:
         for col in cols:
             table = self._analyze(column_values(data, col), rate, start, **options)
             table = table.rename(
-                {c: f"{col}_{c}" for c in table.columns if c not in self.result_keys}
+                {c: f"{col}_{c}" for c in table.columns if c not in self.result_keys},
             )
             result = merge_results(result, table, self.result_keys)
         setattr(data, self.result_attribute, result)

@@ -8,7 +8,6 @@ within the analysis pipeline.
 
 from __future__ import annotations
 
-from abc import abstractmethod
 from typing import Any
 
 import polars as pl
@@ -55,7 +54,6 @@ class DataInterface:
         self.time_frequency_data: pl.DataFrame | None = None
         self.statistics_data: pl.DataFrame | None = None
 
-  
     ######################## Setters and Getters ########################
 
     @property

@@ -57,9 +57,11 @@ def test_bode():
         dsp.bode(noise, noise[:-1], RATE)
 
 
-@pytest.mark.parametrize("bad,message", [
-    ([], "empty"), ([1, np.nan], "NaN"), ([[1, 2], [3, 4]], "one-dimensional"), ([1j, 2], "complex"),
-])
+@pytest.mark.parametrize(
+    "bad,message", [
+        ([], "empty"), ([1, np.nan], "NaN"), ([[1, 2], [3, 4]], "one-dimensional"), ([1j, 2], "complex"),
+    ],
+)
 def test_invalid_signals(bad, message):
     with pytest.raises(ValueError, match=message):
         dsp.medfilt(bad)
@@ -77,9 +79,11 @@ class FakePandas:
         raise AssertionError("columns should be converted one by one")
 
 
-@pytest.mark.parametrize("data", [
-    {"time": T, "x": X}, pl.DataFrame({"time": T, "x": X}), FakePandas(),
-])
+@pytest.mark.parametrize(
+    "data", [
+        {"time": T, "x": X}, pl.DataFrame({"time": T, "x": X}), FakePandas(),
+    ],
+)
 def test_pipeline_accepts_tables(data):
     result = Pipeline().add("fft", "x").process(data)
     assert result.frequency_data.height == 501

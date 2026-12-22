@@ -107,5 +107,5 @@ def load_operations(sources: dict[str, tuple[str, str | None]]) -> None:
         if name not in INSTRUCTION_REGISTER:
             raise ValueError(
                 f"operation '{name}' is not available in worker processes; define it at the top "
-                "level of a .py file, not in a notebook or inside a function"
+                "level of a .py file, not in a notebook or inside a function",
             )

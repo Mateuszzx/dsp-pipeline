@@ -77,5 +77,5 @@ class CWT(ColumnAnalysis, TimeFrequencyOperation):
                 "time": np.repeat(start + np.arange(x.size) / sample_rate, n_frequencies),
                 "frequency": np.tile(frequency, x.size),
                 "cwt": np.abs(coefficients).T.ravel(),
-            }
+            },
         )

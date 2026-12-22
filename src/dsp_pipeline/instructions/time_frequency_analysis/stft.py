@@ -72,5 +72,5 @@ class STFT(ColumnAnalysis, TimeFrequencyOperation):
                 "time": start + np.repeat(time, frequency.size),
                 "frequency": np.tile(frequency, time.size),
                 "stft": np.abs(coefficients).T.ravel(),
-            }
+            },
         )

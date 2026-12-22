@@ -17,7 +17,7 @@ from dsp_pipeline.data import DataInterface, CalibrationDataInterface
 # --- Concrete implementation for testing abstract DataInterface ---
 class ConcreteDataInterface(DataInterface):
     """Concrete implementation of abstract DataInterface for testing."""
-    
+
     def load_data(self, *args, **kwargs) -> None:
         """Simple implementation of abstract method."""
         pass
@@ -31,9 +31,9 @@ class TestDataInterface:
         """Test initialization with required parameters only."""
         interface = ConcreteDataInterface(
             id="test_id",
-            metadata={"key": "value"}
+            metadata={"key": "value"},
         )
-        
+
         assert interface.id == "test_id"
         assert interface.metadata == {"key": "value"}
         assert interface.calibration_data is False
@@ -46,14 +46,14 @@ class TestDataInterface:
         """Test initialization with all parameters."""
         data = pl.DataFrame({"col": [1, 2, 3]})
         metadata = {"name": "test", "version": "1.0"}
-        
+
         interface = ConcreteDataInterface(
             id="test_id",
             metadata=metadata,
             data=data,
-            calibration_data=True
+            calibration_data=True,
         )
-        
+
         assert interface.id == "test_id"
         assert interface.metadata == metadata
         assert interface.calibration_data is True
@@ -63,12 +63,12 @@ class TestDataInterface:
         """Test time_data property getter and setter."""
         interface = ConcreteDataInterface(
             id="test_id",
-            metadata={}
+            metadata={},
         )
-        
+
         data = pl.DataFrame({"time": [1, 2, 3], "value": [10, 20, 30]})
         interface.time_data = data
-        
+
         assert interface.time_data is data
         assert interface.time_data.shape == (3, 2)
 
@@ -76,56 +76,56 @@ class TestDataInterface:
         """Test frequency_data property getter and setter."""
         interface = ConcreteDataInterface(
             id="test_id",
-            metadata={}
+            metadata={},
         )
-        
+
         assert interface.frequency_data is None
-        
+
         data = pl.DataFrame({"freq": [1, 2, 3]})
         interface.frequency_data = data
-        
+
         assert interface.frequency_data is data
 
     def test_time_frequency_data_property_setter_getter(self):
         """Test time_frequency_data property getter and setter."""
         interface = ConcreteDataInterface(
             id="test_id",
-            metadata={}
+            metadata={},
         )
-        
+
         assert interface.time_frequency_data is None
-        
+
         data = pl.DataFrame({"time": [1, 2], "freq": [10, 20]})
         interface.time_frequency_data = data
-        
+
         assert interface.time_frequency_data is data
 
     def test_statistics_data_property_setter_getter(self):
         """Test statistics_data property getter and setter."""
         interface = ConcreteDataInterface(
             id="test_id",
-            metadata={}
+            metadata={},
         )
-        
+
         assert interface.statistics_data is None
-        
+
         data = pl.DataFrame({"mean": [5.0], "std": [2.0]})
         interface.statistics_data = data
-        
+
         assert interface.statistics_data is data
 
     def test_metadata_property_setter_getter(self):
         """Test metadata property getter and setter."""
         interface = ConcreteDataInterface(
             id="test_id",
-            metadata={"initial": "value"}
+            metadata={"initial": "value"},
         )
-        
+
         assert interface.metadata == {"initial": "value"}
-        
+
         new_metadata = {"updated": "metadata"}
         interface.metadata = new_metadata
-        
+
         assert interface.metadata == new_metadata
 
 
@@ -133,9 +133,9 @@ class TestDataInterface:
         """Test that concrete subclass can implement load_data."""
         interface = ConcreteDataInterface(
             id="test_id",
-            metadata={}
+            metadata={},
         )
-        
+
         # Should not raise
         interface.load_data()
 
@@ -148,9 +148,9 @@ class TestCalibrationDataInterface:
         """Test that CalibrationDataInterface sets calibration_data=True."""
         interface = CalibrationDataInterface(
             id="calib_id",
-            metadata={"type": "calibration"}
+            metadata={"type": "calibration"},
         )
-        
+
         assert interface.calibration_data is True
         assert interface.id == "calib_id"
         assert interface.metadata == {"type": "calibration"}
@@ -159,18 +159,18 @@ class TestCalibrationDataInterface:
         """Test that CalibrationDataInterface is a DataInterface."""
         interface = CalibrationDataInterface(
             id="calib_id",
-            metadata={}
+            metadata={},
         )
-        
+
         assert isinstance(interface, DataInterface)
 
     def test_calibration_interface_has_data_properties(self):
         """Test that CalibrationDataInterface inherits all data properties."""
         interface = CalibrationDataInterface(
             id="calib_id",
-            metadata={}
+            metadata={},
         )
-        
+
         # Should have all properties
         assert hasattr(interface, 'time_data')
         assert hasattr(interface, 'frequency_data')
@@ -183,14 +183,14 @@ class TestCalibrationDataInterface:
         metadata = {
             "sensor": "accelerometer",
             "range": [0, 100],
-            "unit": "m/sÂ²"
+            "unit": "m/sÂ²",
         }
-        
+
         interface = CalibrationDataInterface(
             id="calib_001",
-            metadata=metadata
+            metadata=metadata,
         )
-        
+
         assert interface.metadata["sensor"] == "accelerometer"
         assert interface.metadata["range"] == [0, 100]
 
@@ -212,6 +212,6 @@ class TestDataModule:
     def test_module_all_contains_correct_exports(self):
         """Test that __all__ contains the correct exports."""
         import dsp_pipeline.data as data_module
-        
+
         expected_exports = ["DataInterface", "CalibrationDataInterface"]
         assert data_module.__all__ == expected_exports

@@ -145,9 +145,8 @@ class IDataLoader(ILoader, ABC):
             msg = "Data path is None."
             log.error(tag, msg)
             raise Exception(msg)
-            
+
         self._check_config()
- 
 
         prefix = self._config.get("prefix", "data_")
         file_format = self._config.get("format", "csv")

@@ -19,7 +19,7 @@ class SingletonMeta(type):
     def __call__(cls, *args, **kwargs):
         """
         Acquire the lock to make sure that only one thread can enter this block at a time.
-        s
+
         Parameters
         ----------
         args : Any

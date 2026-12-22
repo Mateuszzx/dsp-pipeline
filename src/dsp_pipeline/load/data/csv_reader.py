@@ -1,6 +1,6 @@
 """
-Interface for loading data from Numpy files (.npy) into a Polars DataFrame. This module defines
-the NPYFileReader class, which implements the IFileReader interface for reading NPY files.
+Interface for loading data from CSV files into a Polars DataFrame. This module defines
+the CSVFileReader class, which implements the IFileReader interface for reading CSV files.
 """
 
 from typing import Any

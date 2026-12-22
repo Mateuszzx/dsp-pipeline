@@ -1,21 +1,18 @@
-Quickstart
-============
+Custom File Formats
+===================
 
-Project Structure
------------------
+CSV and NPY files are supported. To read another format, register a reader for its extension:
 
-"Project Structure"
+.. code-block:: python
 
-Main application
------------------
+   import polars as pl
+   from dsp_pipeline.load.file_reader import IFileReader, register_reader
 
+   @register_reader
+   class ParquetReader(IFileReader):
+       suffix = ".parquet"
 
-.. toctree::
-   :maxdepth: 3
-   :caption: Contents:
+       def read(self, file_path, metadata=None, **options):
+           return pl.read_parquet(file_path, **options)
 
-   quickstart.pipeline
-   quickstart.loader_implementation
-   quickstart.data_interface
-   quickstart.adding_instruction
-   quickstart.configuration_files
+After that, ``Pipeline().read("data/*.parquet")`` works.

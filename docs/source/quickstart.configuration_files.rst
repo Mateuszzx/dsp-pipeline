@@ -1,2 +1,22 @@
 Configuration Files
-====================
+===================
+
+A pipeline can be described in a YAML file:
+
+.. code-block:: yaml
+
+   algorithms: my_algorithms.py   # optional, your own operations
+   data:
+     files: data/*.csv
+     sample_rate: 1000            # in Hz, only without a "time" column
+   instructions:
+     - operation: iir_filter
+       columns: x
+       kwargs: {cutoff: 50}
+
+Paths under ``algorithms`` and ``data`` are relative to the YAML file. Algorithm files are
+executed, so only run configurations you trust.
+
+.. code-block:: bash
+
+   uv run dsp-pipeline run pipeline.yaml -o results

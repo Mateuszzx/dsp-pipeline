@@ -72,7 +72,7 @@ def algorithm[F: Callable[..., Any]](
         raise TypeError("Use @algorithm() with parentheses.")
     if kind not in ("signal", "statistic", *_ANALYSES):
         raise ValueError(
-            f"Unknown kind '{kind}'; use signal, statistic, or {', '.join(_ANALYSES)}."
+            f"Unknown kind '{kind}'; use signal, statistic, or {', '.join(_ANALYSES)}.",
         )
 
     def decorator(function: F) -> F:

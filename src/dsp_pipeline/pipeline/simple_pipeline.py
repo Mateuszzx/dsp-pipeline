@@ -240,7 +240,7 @@ class Pipeline(IPipeline):
                 operation=operation,
                 parameters=params,
                 columns=list(columns) or None,
-            )
+            ),
         )
         return self
 
@@ -418,7 +418,7 @@ class Pipeline(IPipeline):
             raise PipelineError(
                 "A worker process stopped unexpectedly. In a script, put the code that runs the "
                 "pipeline under 'if __name__ == \"__main__\":'. Otherwise it may have run out of "
-                "memory; use fewer workers."
+                "memory; use fewer workers.",
             ) from error
 
     def _check_paths(
@@ -447,7 +447,7 @@ class Pipeline(IPipeline):
         for data in items:
             if seen and fixed:
                 raise PipelineError(
-                    f"{fixed} would write every file to the same path; add '{{id}}' to the path."
+                    f"{fixed} would write every file to the same path; add '{{id}}' to the path.",
                 )
             if writers and data.id in seen:
                 raise PipelineError(f"Several files are called '{data.id}'; rename them.")

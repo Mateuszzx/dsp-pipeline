@@ -60,5 +60,5 @@ class FFT(ColumnAnalysis, FrequencyOperation):
                 "frequency": np.fft.rfftfreq(x.size, 1 / sample_rate),
                 "magnitude": magnitude,
                 "phase": np.angle(spectrum),
-            }
+            },
         )

@@ -39,11 +39,18 @@ def main(argv: Sequence[str] | None = None) -> int:
     run.add_argument("-o", "--output", default="results", help="folder for CSV results")
 
     run.add_argument(
-        "-w", "--workers", type=int, default=1, help="number of files to process at the same time"
+        "-w",
+        "--workers",
+        type=int,
+        default=1,
+        help="number of files to process at the same time",
     )
 
     run.add_argument(
-        "-p", "--processes", action="store_true", help="use processes instead of threads as workers"
+        "-p",
+        "--processes",
+        action="store_true",
+        help="use processes instead of threads",
     )
 
     operations = commands.add_parser("operations", help="list operations or describe one")

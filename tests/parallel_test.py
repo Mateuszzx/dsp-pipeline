@@ -61,14 +61,14 @@ def test_failures_in_processes_are_reported():
 def test_yaml_algorithms_and_files_with_processes(tmp_path):
     (tmp_path / "mine.py").write_text(
         "from dsp_pipeline import algorithm\n"
-        "@algorithm('statistic')\ndef from_file(x):\n    return x.sum()\n"
+        "@algorithm('statistic')\ndef from_file(x):\n    return x.sum()\n",
     )
     for name in "ab":
         (tmp_path / f"{name}.csv").write_text("x\n1\n2\n")
     config = tmp_path / "p.yaml"
     config.write_text(
         "algorithms: mine.py\ndata: {files: '*.csv'}\n"
-        "instructions: [{operation: from_file, columns: x}]"
+        "instructions: [{operation: from_file, columns: x}]",
     )
     results = Pipeline.from_yaml(config).run(workers=2, processes=True)
     assert [(r.id, r.statistics_data["from_file"][0]) for r in results] == [("a", 3), ("b", 3)]

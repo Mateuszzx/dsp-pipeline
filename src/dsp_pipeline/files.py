@@ -100,7 +100,7 @@ def to_data(data: Any, sample_rate: float | None = None) -> DataInterface:
         else:
             raise TypeError(
                 f"Cannot use {type(data).__name__} as data; pass a DataFrame, a mapping of column "
-                "names to values, or a one-dimensional array."
+                "names to values, or a one-dimensional array.",
             )
         result = DataInterface(id="data", metadata={}, data=frame)
     if sample_rate is not None:
@@ -138,7 +138,8 @@ def find_files(pattern: str | Path) -> list[Path]:
 
 
 def save_results(
-    results: DataInterface | Iterable[DataInterface], folder: str | Path
+    results: DataInterface | Iterable[DataInterface],
+    folder: str | Path,
 ) -> list[Path]:
     """
     Save results as CSV files named ``<id>_<kind>.csv``, replacing files from earlier runs.

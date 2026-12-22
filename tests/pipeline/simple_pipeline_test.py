@@ -44,7 +44,7 @@ def test_process_leaves_input_unchanged(frame):
 
 
 def test_run_and_save_many_files(frame, tmp_path):
-    for name in "ba":
+    for name in ("b", "a"):
         frame.write_csv(tmp_path / f"{name}.csv")
     pipeline = Pipeline().add("std", "x").read(tmp_path / "*.csv")
     results = pipeline.run()
@@ -52,7 +52,7 @@ def test_run_and_save_many_files(frame, tmp_path):
     assert len(pipeline.run()) == 2
     files = save_results(results, tmp_path / "new" / "out")
     assert [f.name for f in files] == [
-        "a_time.csv", "a_statistics.csv", "b_time.csv", "b_statistics.csv"
+        "a_time.csv", "a_statistics.csv", "b_time.csv", "b_statistics.csv",
     ]
     with pytest.raises(ValueError, match="share the ids"):
         save_results([results[0], results[0]], tmp_path)
@@ -68,11 +68,13 @@ def test_read_files_without_header(tmp_path):
         assert data.metadata == {"sample_rate": 1000}
 
 
-@pytest.mark.parametrize("step,message", [
-    (("detrend",), "no columns given"),
-    (("detrend", "y"), r"Step 1 \(detrend\) failed for 'data'.*\['time', 'x'\]"),
-    (("iir_filter", "x"), "cutoff"),
-])
+@pytest.mark.parametrize(
+    "step,message", [
+        (("detrend",), "no columns given"),
+        (("detrend", "y"), r"Step 1 \(detrend\) failed for 'data'.*\['time', 'x'\]"),
+        (("iir_filter", "x"), "cutoff"),
+    ],
+)
 def test_failing_step_is_explained(frame, step, message):
     with pytest.raises(PipelineError, match=message):
         Pipeline().add(*step).process(frame)
@@ -92,15 +94,17 @@ def test_mistakes_are_explained(tmp_path):
         Pipeline().read(tmp_path / "*.csv")
 
 
-@pytest.mark.parametrize("text,message", [
-    ("", "must be a mapping"),
-    ("instructions: []", "list of 'instructions'"),
-    ("instructions: [{columns: [x]}]", "Missing 'operation'"),
-    ("instructions: [{operation: iir_filter, cutoff: 5}]", "Unknown keys"),
-    ("instructions: [{operation: fft, type: export}]", "Wrong type"),
-    ("instructions: [{operation: fft}]\ndata: {}", "Missing 'files'"),
-    ("a: [", "not valid YAML"),
-])
+@pytest.mark.parametrize(
+    "text,message", [
+        ("", "must be a mapping"),
+        ("instructions: []", "list of 'instructions'"),
+        ("instructions: [{columns: [x]}]", "Missing 'operation'"),
+        ("instructions: [{operation: iir_filter, cutoff: 5}]", "Unknown keys"),
+        ("instructions: [{operation: fft, type: export}]", "Wrong type"),
+        ("instructions: [{operation: fft}]\ndata: {}", "Missing 'files'"),
+        ("a: [", "not valid YAML"),
+    ],
+)
 def test_invalid_yaml(tmp_path, text, message):
     path = tmp_path / "p.yaml"
     path.write_text(text)

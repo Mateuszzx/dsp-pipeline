@@ -7,10 +7,10 @@ This enables users to create complex data analysis workflows by chaining togethe
 
 
 Pipeline Interface
----------------
+------------------
 
-.. automodule:: dsp_pipeline.pipeline
-   :members: IPipeline
+.. autoclass:: dsp_pipeline.pipeline.IPipeline
+   :members:
    :show-inheritance:
    :undoc-members:
 

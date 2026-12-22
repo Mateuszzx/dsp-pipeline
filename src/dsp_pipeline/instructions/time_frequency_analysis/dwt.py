@@ -71,7 +71,7 @@ class DWT(ColumnAnalysis, TimeFrequencyOperation):
                     "time": start + np.arange(values.size) * 2**number / sample_rate,
                     "frequency": np.full(values.size, centre),
                     "dwt": values,
-                }
+                },
             )
             for centre, number, values in bands
         ).sort("time", "frequency")
