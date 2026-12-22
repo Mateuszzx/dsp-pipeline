@@ -1,0 +1,14 @@
+# Run with: uv run dsp-pipeline run examples/custom.yaml -o examples/results
+algorithms: my_algorithms.py
+
+data:
+  files: data/*.csv
+
+instructions:
+  - operation: detrend
+    columns: vibration
+  - operation: moving_rms
+    columns: vibration
+    kwargs: {window: 0.1, suffix: _rms}
+  - operation: crest_factor
+    columns: vibration
