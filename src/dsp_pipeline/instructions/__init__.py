@@ -18,7 +18,7 @@ from .statistic_analysis import StatisticsOperation
 from .export import ExportInterface
 
 # Visualization Interfaces
-from .visualize.visualizer import IVisualizer
+from .visualize import IVisualizer
 
 __all__ = [
     "Instruction",

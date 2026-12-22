@@ -70,6 +70,78 @@ save_results(results, "results")
 
 Try the complete example with `uv run python examples/quickstart.py`.
 
+### Many files, in parallel
+
+`workers` sets how many files are processed at the same time:
+
+```python
+if __name__ == "__main__":
+    results = pipeline.read("recordings/*.csv").run(workers=4, processes=True)
+```
+
+| | Good for | Cost |
+|---|---|---|
+| `workers=4` (threads) | filters and `fft` | none |
+| `workers=4, processes=True` | `welch`, `medfilt`, plots, your own Python code | about 2 seconds to start, more memory |
+
+Short jobs are fastest without processes. Scripts that use processes need the
+`if __name__ == "__main__":` line, and your own algorithms must be in a `.py` file, not a notebook.
+
+For signals that are already in memory, use `process_many`:
+
+```python
+results = pipeline.process_many(list_of_arrays, sample_rate=1000, workers=4)
+```
+
+`run()` and `process_many()` keep all results in memory. `stream()` takes the same options and gives
+the results one by one:
+
+```python
+for result in pipeline.read("recordings/*.csv").stream(workers=4):
+    save_results(result, "results")
+```
+
+On the command line: `dsp-pipeline run pipeline.yaml --workers 4 --processes`.
+
+## Plot the results
+
+```python
+from dsp_pipeline import Pipeline, plots
+
+result = (
+    Pipeline()
+    .add("iir_filter", "vibration", cutoff=100, suffix="_clean")
+    .add("fft", "vibration")
+    .add("stft", "vibration")
+    .process("examples/data/motor.csv")
+)
+plots.signal(result, "vibration", "vibration_clean", overlay=True, path="signal.png")
+plots.spectrum(result, "vibration", max_frequency=200, path="spectrum.png")
+plots.spectrogram(result, "vibration", path="spectrogram.png")
+```
+
+| Plot | Needs this operation first |
+|---|---|
+| `signal` | none; marks peaks if `peak_finding` was run |
+| `histogram` | none |
+| `spectrum` | `fft` |
+| `psd` | `welch` |
+| `spectrogram` | `stft` |
+| `scalogram` | `cwt` |
+| `bode` | `bode`; pass the output columns |
+
+Without `path`, call `matplotlib.pyplot.show()` to open the plots. Long signals are thinned out for
+drawing, but short spikes stay visible.
+
+Plots can also be pipeline steps, in Python or YAML. `{id}` is replaced by the file name, and paths
+are relative to the folder you run the command in:
+
+```yaml
+  - operation: plot_spectrum
+    columns: vibration
+    kwargs: {path: "plots/{id}_spectrum.png", max_frequency: 200}
+```
+
 ## Use it without writing code
 
 Describe the steps in a YAML file such as [examples/pipeline.yaml](examples/pipeline.yaml), then run:

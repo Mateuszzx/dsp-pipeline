@@ -38,15 +38,27 @@ def main(argv: Sequence[str] | None = None) -> int:
     run.add_argument("config", help="pipeline configuration file")
     run.add_argument("-o", "--output", default="results", help="folder for CSV results")
 
+    run.add_argument(
+        "-w", "--workers", type=int, default=1, help="number of files to process at the same time"
+    )
+
+    run.add_argument(
+        "-p", "--processes", action="store_true", help="use processes instead of threads as workers"
+    )
+
     operations = commands.add_parser("operations", help="list operations or describe one")
     operations.add_argument("name", nargs="?", help="operation to describe")
 
     args = parser.parse_args(argv)
     try:
         if args.command == "run":
-            results = Pipeline.from_yaml(args.config).run()
-            for path in save_results(results, args.output):
-                print(path)
+            seen: set[str] = set()
+            for result in Pipeline.from_yaml(args.config).stream(args.workers, args.processes):
+                if result.id in seen:
+                    raise ValueError(f"Several files are called '{result.id}'; rename them.")
+                seen.add(result.id)
+                for path in save_results(result, args.output):
+                    print(path)
         elif args.name:
             print(describe_operation(args.name))
         else:

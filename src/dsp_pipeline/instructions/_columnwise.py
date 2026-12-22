@@ -210,6 +210,9 @@ def merge_results(
         return new
     # Rows that only held the replaced columns would be left behind as all-null rows.
     kept = kept.filter(pl.any_horizontal(pl.exclude(keys).is_not_null()))
+    if kept.select(keys).equals(new.select(keys)):
+        # The usual case, several signals on one grid, does not need an expensive join.
+        return kept.hstack(new.drop(keys))
     return kept.join(new, on=keys, how="full", coalesce=True).sort(keys)
 
 
