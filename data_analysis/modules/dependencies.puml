@@ -1,0 +1,345 @@
+@startuml pipeline
+
+title ABB Data Analysis
+
+class Logger <<singleton>> {
+    - log_level: LogLevel
+    + log(message: string, level: LogLevel)
+    + get_logger(): Logger
+}
+
+package "Pipeline Module" {
+    class PipelineDirector {
+        + build_pipeline(type: PipelineType): Pipeline
+    }
+
+    enum PipelineType {
+        SIMPLE
+        ADVANCED
+    }
+
+    abstract class PipelineBuilder {
+        + build_loader_set()
+        + build_data_set()
+        + build_instruction_set()
+
+        + get_pipeline(): Pipeline
+    }
+
+    abstract class Pipeline {
+        + loader: LoaderSet
+        + data : DataSet
+        + instructions: InstructionSet
+
+        + export_data(destination: str | Path): Boolean
+        + process_data()
+    }
+
+    class PipelineImpl {
+        + visualizate_data()
+        + export_data(destination: str | Path): Boolean
+        + process_data()
+    }
+
+    note right of PipelineDirector
+    <<construct>>
+        for all elements in structure:
+            builder.build_<element>()
+    end note
+
+
+    PipelineDirector *.down. PipelineBuilder: build->
+    PipelineBuilder -right->  Pipeline : <<creates>>
+    PipelineBuilderImpl .up.|> PipelineBuilder
+    PipelineBuilderImpl -right->  PipelineImpl : <<creates>>
+    Pipeline <|.. PipelineImpl
+}
+
+
+package "Operations Module" {
+
+    struct InstructionSet {
+        +instructions: list[tuple[InstructionType, *args]]
+    }
+
+    enum InstructionType
+    {
+        Detrend
+        Filter
+        ...
+    }
+
+    class OperationFactory <<singleton>> {
+        +get_operation(type: InstructionType, *args): DataInterfaceOperations
+    }
+
+
+    interface DataInterfaceOperations
+
+
+
+
+
+    struct InstructionSet{}
+
+    package "Time Series Operations" {
+
+        interface ITimeSeriesOperations {
+        }
+
+        interface IFitting {
+        }
+
+        interface IShifting {
+        }
+
+        interface IFilter {
+        }
+
+        interface ISmooth {
+        }
+
+        interface IDetrend {
+        }
+
+        interface IResample {
+        }
+
+    }
+
+    package "Frequency Analysis Operations" {
+        interface IFrequencyAnalysisOperations {
+        }
+
+
+
+        interface IFFT {
+        }
+
+        interface IPowerSpectralDensity {
+        }
+    }
+
+    package "Time-Frequency Analysis Operations" {
+        interface ITimeFrequencyAnalysisOperations {
+        }
+
+
+        interface ICWT {
+        }
+        interface ISTFT {
+        }
+
+        interface ShapeDetection {
+        }
+    }
+
+    package "Statistical Analysis Operations" {
+        interface IStatisticalAnalysisOperations {
+        }
+
+
+
+        interface IMean {
+        }
+
+        interface IVariance {
+        }
+
+        interface IStandardDeviation {
+        }
+
+    }
+
+    package "Visualize Operations" {
+
+    struct VisualizationSet {
+        +visualizations: list[tuple[VisualizationType, *args]]
+    }
+
+    enum VisualizationType {
+        TimeSeries
+        Histogram
+        ...
+    }
+
+
+    class VisualizationFactory <<singleton>> {
+        +get_visualization(type: VisualizationType, *args): IVisualization
+    }
+
+
+
+    interface IVisualization {
+
+        + visualize_data(data: DataInterface, config: VisualizerConfig)
+    }
+
+
+    Interface IStatisticVisualizer
+    Interface ITimeVisualizer
+    Interface IFrequencyVisualizer
+    Interface ITimeFrequencyVisualizer
+
+
+    VisualizationFactory ..> IVisualization : creates >
+    VisualizationFactory -- VisualizationType : uses >
+    VisualizationFactory <-- VisualizationSet : loads >
+    IVisualization <|.. ITimeVisualizer
+    IVisualization <|.. IFrequencyVisualizer
+    IVisualization <|.. ITimeFrequencyVisualizer
+    IVisualization <|.. IStatisticVisualizer
+
+}
+
+    OperationFactory ..> DataInterfaceOperations : creates >
+    IFrequencyAnalysisOperations --|> DataInterfaceOperations
+   ITimeFrequencyAnalysisOperations -left-|>  DataInterfaceOperations
+    DataInterfaceOperations <|-- IStatisticalAnalysisOperations
+    DataInterfaceOperations <|-- ITimeSeriesOperations
+
+    ITimeSeriesOperations<|.. IFilter
+    ITimeSeriesOperations<|.. ISmooth
+    ITimeSeriesOperations<|.. IDetrend
+    ITimeSeriesOperations<|.. IResample
+    ITimeSeriesOperations<|.. IFitting
+    ITimeSeriesOperations<|.. IShifting
+
+    IFrequencyAnalysisOperations<|.. IFFT
+    IFrequencyAnalysisOperations<|.. IPowerSpectralDensity
+
+
+    ITimeFrequencyAnalysisOperations<|.. ICWT
+    ITimeFrequencyAnalysisOperations<|.. ISTFT
+    ITimeFrequencyAnalysisOperations<|.. ShapeDetection
+
+    IStatisticalAnalysisOperations<|.. IMean
+    IStatisticalAnalysisOperations<|.. IVariance
+    IStatisticalAnalysisOperations<|.. IStandardDeviation
+
+    InstructionSet --* OperationFactory
+
+
+    VisualizationFactory -down-|> OperationFactory
+    DataInterfaceOperations <|-- IVisualization
+
+
+}
+
+package "Data Module" {
+
+    entity FileID {
+        +id: string
+    }
+
+    struct DataSet{
+        +data: dict[FileID,DataInterface]
+        +calibration_data: dict[FileID,CalibrationDataInterface]
+    }
+
+
+    interface DataInterface {
+
+
+        + df: pl.DataFrame
+        - id: string
+
+        +get_id(): string
+        +get_length(): int
+        +get_labels(): list<string>
+    }
+
+    interface CalibrationDataInterface{
+        + getCalibrationSet(): SpecifiedData
+        + getValidationSet(): SpecifiedData
+    }
+
+
+    class SpecifiedData {
+
+    }
+
+    SpecifiedData .up.|> DataInterface
+    DataInterface <|.right. CalibrationDataInterface
+    CalibrationDataInterface <|.down. SpecifiedCalibrationData
+    SpecifiedData <|.right. SpecifiedCalibrationData
+
+    DataSet *-- DataInterface : contains >
+    DataSet *-- CalibrationDataInterface : contains >
+    DataSet --left FileID : indexed by >
+}
+
+
+
+
+package "Loader Module" {
+
+
+    interface ILoader {
+
+        - config_file_path: string | Path
+        - config
+
+        +load_data()
+    }
+
+
+    ' ------- Data Loader -------
+    class  DataLoader <<singleton>>{
+        - config: DataConfig
+
+        +load_data(): DataSet
+
+    }
+
+
+
+    struct DataConfig {
+        id: string
+    }
+
+
+    ' ------- Instruction Loader -------
+    class InstructionLoader <<singleton>>{
+        - config: InstructionConfig
+
+        +load_data(): InstructionSet
+
+    }
+
+
+    struct InstructionConfig {
+        steps: list[string]
+    }
+
+
+
+
+    '  ------- LoaderSet -------
+
+    struct LoaderSet {
+        +data_loader: ILoader
+        +instruction_loader: ILoader
+    }
+
+
+    LoaderSet *-- ILoader : contains >
+
+    ' Singleton Relationships
+    ILoader <|.. DataLoader
+    ILoader <|.right. InstructionLoader
+
+
+    ' DataLoader Relationshipss
+    DataLoader *-down- DataConfig
+    InstructionLoader *-down- InstructionConfig
+    }
+
+
+InstructionLoader ..> InstructionSet : creates >
+
+PipelineImpl *-up- DataSet : uses
+PipelineBuilderImpl *-up- LoaderSet : uses
+PipelineImpl *-- InstructionSet : uses
+
+@enduml

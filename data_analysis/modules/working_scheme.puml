@@ -1,0 +1,34 @@
+@startuml
+
+start
+:Create Pipeline Instance;
+partition load_params{
+fork
+:Load Data and Metadata;
+:Create set of DataClasses;
+fork again
+:Load Operations;
+:Create set of OperationClasses;
+fork again
+:Load Visualizations;
+:Create set of VisualizationClasses;
+fork again
+:Load Exporters;
+:Create set of ExporterClasses;
+end merge
+}
+partition process_data{
+repeat
+:Ingest Operation;
+repeat
+:Ingest Data;
+:Process Data;
+repeat while (Data to process?)
+repeat while (Operation to ingest?)
+}
+
+:Visualize Data;
+:Export Data;
+stop
+
+@enduml

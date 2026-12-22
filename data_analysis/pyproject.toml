@@ -1,0 +1,187 @@
+[project]
+name = "data_analysis"
+version = "0.1.0"
+description = "Package of tools for easy pipeline creation and data analysis."
+readme = "README.md"
+authors = [
+    {name="Mateusz Wojcik"}
+]
+requires-python = ">=3.12"
+dependencies = [
+    "defusedxml>=0.7.1",
+    "graphviz>=0.21",
+    "ipykernel>=7.2.0",
+    "matplotlib>=3.10.8",
+    "numpy>=2.4.2",
+    "polars>=1.37.1",
+    "pre-commit>=4.5.1",
+    "pytest>=9.1.1",
+    "pytest-cov>=7.1.0",
+    "ruff>=0.14.14",
+    "scipy>=1.17.0",
+    "setuptools>=84.0.0",
+    "sphinx>=9.1.0",
+    "sphinx-rtd-theme>=3.1.0",
+    "ty>=0.0.72",
+]
+
+
+##### Ruff configuration #####
+[tool.ruff]
+# https://docs.astral.sh/ruff/rules/
+force-exclude = true
+extend-exclude = [
+        ".vscode",
+        ".git",
+        ".venv",
+        "docs",
+        "tests",
+        "__pycache__",]
+line-length = 100
+
+[tool.ruff.lint]
+exclude = ["*.ipynb"]
+select = [
+    # pycodestyle
+    "E",
+    # Pyflakes
+    "F",
+    # pyupgrade
+    "UP",
+    # flake8-bugbear
+    "B",
+    # flake8-simplify
+    "SIM",
+]
+ignore = ["F401"]
+fixable = ["ALL"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.format]
+exclude = ["*.ipynb"]
+# Like Black, use double quotes for strings.
+quote-style = "double"
+indent-style = "space"
+
+# Like Black, respect magic trailing commas.
+skip-magic-trailing-comma = false
+
+docstring-code-format = true
+docstring-code-line-length ="dynamic"
+
+
+##### ty configuration #####
+
+[tool.ty.rules]
+# https://docs.astral.sh/ty/reference/rules/
+possibly-unresolved-reference = "warn"
+# division-by-zero = "ignore"
+# index-out-of-bounds = "ignore"
+
+[tool.ty.src]
+exclude = [
+    ".vscode",
+    ".git",
+    ".venv",
+    "docs",
+    "tests",
+    "__pycache__",
+]
+
+##### Codespell configuration #####
+
+[tool.codespell]
+ignore-words-list = "the,of,and,or,but,in,on,at,to,for,of,with"
+skip = '*.po,*.ts,./src/3rdParty,./src/Test,*.lock'
+count = true
+quiet-level = 3
+
+##### Interrogate configuration #####
+
+[tool.interrogate]
+fail-under = 95
+ignore-init-method = false
+ignore-init-module = false
+ignore-magic = false
+ignore-semiprivate = false
+ignore-private = false
+ignore-property-decorators = false
+ignore-module = false
+ignore-nested-functions = false
+ignore-nested-classes = false
+ignore-setters = false
+ignore-overloaded-functions = false
+# example values
+exclude = ["setup.py", "docs", "build", "tests", "test", "venv", ".venv", "__pycache__", "modules"]
+# example regex
+ignore-regex = ["^get$", "^mock_.*", ".*BaseClass.*"]
+ext = []
+# possible values: sphinx (default), google
+style = "sphinx"
+# possible values: 0 (minimal output), 1 (-v), 2 (-vv)
+verbose = 0
+quiet = false
+whitelist-regex = []
+color = true
+omit-covered-files = false
+# output file logation
+generate-badge = "."
+badge-format = "svg"
+
+
+##### Sphinx configuration #####
+
+
+[tool.sphinx]
+#
+
+[tool.sphinx.ext.autodoc]
+#
+
+
+##### Pytest configuration #####
+
+
+[tool.pytest]
+minversion = "9.0"
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = [
+    "--cov=data_analysis",
+    "--cov-report=html",
+]
+##### Coverage configuration #####
+
+[tool.coverage.run]
+branch = true
+source = ["src"]
+omit = [
+    "*/tests/*",
+    "*/__pycache__/*",
+]
+
+[tool.coverage.report]
+# Regexes for lines to exclude from consideration
+exclude_also = [
+    # Don't complain about missing debug-only code:
+    "def __repr__",
+    "if self\\.debug",
+
+    # Don't complain if tests don't hit defensive assertion code:
+    "raise AssertionError",
+    "raise NotImplementedError",
+
+    # Don't complain if non-runnable code isn't run:
+    "if 0:",
+    "if __name__ == .__main__.:",
+
+    # Don't complain about abstract methods, they aren't run:
+    "@(abc\\.)?abstractmethod",
+    ]
+
+ignore_errors = true
+
+[tool.coverage.html]
+directory = "coverage_html_report"
