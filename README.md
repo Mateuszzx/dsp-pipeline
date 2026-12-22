@@ -223,7 +223,10 @@ Only warnings and errors are shown by default. For full logs on the console and 
 
 ```bash
 uv run pytest
-uv run ruff check src
+uv run pre-commit run --all-files
 ```
+
+GitHub runs the same tests and checks for every pull request and every push to `main`, on Python 3.12
+to 3.14, and tests the newest library versions every Monday.
 
 Contributions go through pull requests and should be universal, documented and tested.
