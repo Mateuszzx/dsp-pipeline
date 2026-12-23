@@ -128,6 +128,8 @@ class _Source(_Section):
     files: str
     sample_rate: Positive | None = None
     time_unit: TimeUnit = "s"
+    time_column: str | None = None
+    missing_values: list[float] | None = None
     columns: _Names | None = None
     metadata: dict[str, Any] | None = None
 
@@ -450,7 +452,8 @@ class Pipeline(IPipeline):
         pattern : str | Path
             File or glob pattern such as ``data/*.csv``.
         options : Any
-            ``sample_rate``, ``time_unit``, ``columns`` and ``metadata``, see ``read_data``.
+            ``sample_rate``, ``time_column``, ``time_unit``, ``missing_values``, ``columns`` and
+            ``metadata``, see ``read_data``.
 
         Returns
         -------
@@ -538,6 +541,7 @@ class Pipeline(IPipeline):
         workers: int = 1,
         processes: bool = False,
         on_error: OnError = "stop",
+        time_column: str | None = None,
     ) -> list[DataInterface]:
         """
         Process several signals that are already in memory.
@@ -557,6 +561,8 @@ class Pipeline(IPipeline):
         on_error : str
             "stop" raises an error at the first item that fails. "skip" continues with the others
             and lists the failed ones in ``failures``.
+        time_column : str | None
+            Name of the column with the time, if it is not ``time``.
 
         Returns
         -------
@@ -564,14 +570,20 @@ class Pipeline(IPipeline):
             Results in the order of the items, without the skipped ones.
         """
 
+        options: dict[str, Any] = {
+            "sample_rate": sample_rate,
+            "time_unit": time_unit,
+            "time_column": time_column,
+        }
+
         def convert() -> Iterator[DataInterface | _File | Failure]:
             """Wrap the items one at a time."""
             for number, item in enumerate(items, start=1):
                 if isinstance(item, (str, Path)):
-                    yield _File(Path(item), {"sample_rate": sample_rate, "time_unit": time_unit})
+                    yield _File(Path(item), options)
                     continue
                 try:
-                    data = to_data(item, sample_rate, time_unit)
+                    data = to_data(item, **options)
                 except Exception as error:
                     if on_error == "stop":
                         raise
@@ -712,6 +724,7 @@ class Pipeline(IPipeline):
         data: Any,
         sample_rate: float | None = None,
         time_unit: TimeUnit = "s",
+        time_column: str | None = None,
     ) -> DataInterface:
         """
         Process a single signal. The input is not modified.
@@ -725,6 +738,8 @@ class Pipeline(IPipeline):
             Sample rate in Hz. Not needed if there is a ``time`` column in seconds.
         time_unit : str
             Unit of a numeric ``time`` column: "s", "ms", "us" or "ns".
+        time_column : str | None
+            Name of the column with the time, if it is not ``time``.
 
         Returns
         -------
@@ -739,7 +754,7 @@ class Pipeline(IPipeline):
             if not Path(data).is_file():
                 raise FileNotFoundError(f"Data file '{data}' does not exist.")
             data = _File(Path(data), {}).read()
-        result = to_data(data, sample_rate, time_unit)
+        result = to_data(data, sample_rate, time_unit, time_column)
         name = result.id
         rate = result.metadata.get(SAMPLE_RATE_KEY)
         if rate is not None and result.time_data is not None:

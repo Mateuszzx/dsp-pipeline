@@ -10,6 +10,8 @@ A pipeline can be described in a YAML file:
      files: data/*.csv
      sample_rate: 1000            # in Hz, only without a "time" column
      # time_unit: ms              # if the "time" column is not in seconds
+     # time_column: timestamp     # if it has another name than "time"
+     # missing_values: [-999]     # numbers that mean "no value"
    instructions:
      - operation: iir_filter
        columns: x

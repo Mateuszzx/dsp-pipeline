@@ -3,6 +3,22 @@
 What changed for projects that use `dsp_pipeline`. While the version starts with 0, a new middle
 number may need changes in your code; these are listed under "Check your code".
 
+## Unreleased
+
+### Added
+
+- `time_column="timestamp"` for files whose time column has another name.
+- `missing_values=[-999]` for files that use a number for "no value".
+- Comment lines at the top of CSV files, and numbers with spaces around them, can be read.
+
+### Fixed
+
+- The error about uneven times says at which row they are uneven.
+
+### Check your code
+
+- A text column in a CSV file that contains only numbers is now read as numbers.
+
 ## 0.3.0 - 2026-12-23
 
 ### Added

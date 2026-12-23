@@ -27,6 +27,8 @@ def read_data(
     columns: list[str] | None = None,
     metadata: dict[str, Any] | None = None,
     time_unit: TimeUnit = "s",
+    time_column: str | None = None,
+    missing_values: list[float] | None = None,
 ) -> DataInterface:
     """
     Read one CSV or NPY file.
@@ -42,6 +44,10 @@ def read_data(
         Any extra information to keep with the data.
     time_unit : str
         Unit of a numeric ``time`` column: "s", "ms", "us" or "ns". It is converted to seconds.
+    time_column : str | None
+        Name of the column with the time, if it is not ``time``. It is renamed to ``time``.
+    missing_values : list[float] | None
+        Numbers that stand for a missing value in this file, such as -999. They become null.
 
     Returns
     -------
@@ -63,10 +69,44 @@ def read_data(
     description = {"columns": columns, "has_header": not columns}
     frame = read_file(path, metadata=description, **options)
 
+    frame = _rename_time(frame, time_column)
+    if missing_values:
+        numbers = pl.selectors.numeric() - pl.selectors.by_name(TIME_COLUMN, require_all=False)
+        missing = numbers.cast(pl.Float64).is_in([float(value) for value in missing_values])
+        frame = frame.with_columns(pl.when(~missing).then(numbers).name.keep())
+
     info = dict(metadata or {})
     if sample_rate is not None:
         info["sample_rate"] = sample_rate
     return DataInterface(id=path.stem, metadata=info, data=_convert_time(frame, time_unit))
+
+
+def _rename_time(frame: pl.DataFrame, column: str | None) -> pl.DataFrame:
+    """
+    Give the time column its usual name.
+
+    Parameters
+    ----------
+    frame : pl.DataFrame
+    column : str | None
+        Current name. None if it is right already.
+
+    Returns
+    -------
+    pl.DataFrame
+
+    Raises
+    ------
+    ValueError
+        If the column does not exist, or there is another one called ``time``.
+    """
+    if column is None or column == TIME_COLUMN:
+        return frame
+    if column not in frame.columns:
+        raise ValueError(f"time_column '{column}' not found; available: {frame.columns}.")
+    if TIME_COLUMN in frame.columns:
+        raise ValueError(f"There is a column '{TIME_COLUMN}' besides time_column '{column}'.")
+    return frame.rename({column: TIME_COLUMN})
 
 
 def _convert_time(frame: pl.DataFrame, unit: TimeUnit) -> pl.DataFrame:
@@ -106,6 +146,7 @@ def to_data(
     data: Any,
     sample_rate: float | None = None,
     time_unit: TimeUnit = "s",
+    time_column: str | None = None,
 ) -> DataInterface:
     """
     Wrap data that is already in memory.
@@ -119,6 +160,8 @@ def to_data(
         Sample rate in Hz. Not needed if there is a ``time`` column.
     time_unit : str
         Unit of a numeric ``time`` column: "s", "ms", "us" or "ns". It is converted to seconds.
+    time_column : str | None
+        Name of the column with the time, if it is not ``time``.
 
     Returns
     -------
@@ -149,7 +192,8 @@ def to_data(
             )
         result = DataInterface(id="data", metadata={}, data=frame)
     if result.time_data is not None:
-        result.time_data = _convert_time(result.time_data, time_unit)
+        frame = _rename_time(result.time_data, time_column)
+        result.time_data = _convert_time(frame, time_unit)
     if sample_rate is not None:
         result.metadata["sample_rate"] = sample_rate
     return result

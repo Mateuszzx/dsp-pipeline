@@ -323,15 +323,20 @@ def _rate_from_time(data: DataInterface) -> float:
     if TIME_COLUMN not in data.time_data.columns:
         raise ValueError(
             f"Unknown sample rate: set '{SAMPLE_RATE_KEY}' in Hz, or provide a '{TIME_COLUMN}' "
-            f"column; available: {data.time_data.columns}.",
+            f"column; available: {data.time_data.columns}. If one of them is the time, pass "
+            "time_column='...' when reading the data.",
         )
     time = as_signal(time_in_seconds(data), f"Column '{TIME_COLUMN}'")
     if time.size < 2:
         raise ValueError("At least two samples are needed to determine the sample rate.")
     step = (time[-1] - time[0]) / (time.size - 1)
-    if step <= 0 or not np.allclose(np.diff(time), step, rtol=1e-2, atol=0):
+    steps = np.diff(time)
+    if step <= 0 or not np.allclose(steps, step, rtol=1e-2, atol=0):
+        typical = float(np.median(steps))
+        row = int(np.argmax(np.abs(steps - typical) > 0.01 * abs(typical)))
         raise ValueError(
-            f"Column '{TIME_COLUMN}' is not uniformly increasing. If the signal was sampled "
+            f"Column '{TIME_COLUMN}' is not uniformly increasing: the step after row {row} is "
+            f"{steps[row]:g} s, but {typical:g} s is typical. If the signal was sampled "
             f"evenly, set '{SAMPLE_RATE_KEY}' in Hz.",
         )
     # Times such as 0.001 have no exact binary form, which would give 1000.0000000000001 Hz.

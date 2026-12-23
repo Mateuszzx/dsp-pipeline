@@ -193,10 +193,13 @@ before any file is read. The functions in `dsp` make the same checks and raise `
 ## Your data
 
 - CSV files with a header row work as they are, also with semicolons or tabs between the columns and
-  decimal commas. For NPY files and CSV files without a header, pass
+  decimal commas. Lines at the top that start with `#` are skipped. For NPY files and CSV files without a header, pass
   `columns=[...]` to `read()` or `read_data()`.
 - The sample rate is taken from a `time` column, which holds seconds or dates with times. For other
   units, pass `time_unit="ms"` (or `"us"`, `"ns"`). Without such a column, pass `sample_rate=` in Hz.
+- If your time column has another name, pass `time_column="timestamp"`.
+- If a number such as -999 stands for a missing value, pass `missing_values=[-999]` to `read()` or
+  `read_data()`.
 - If the given sample rate and the `time` column disagree by more than 1 %, processing stops. The
   rate that was used is in `result.metadata["sample_rate"]`; check it if you are unsure of the unit.
 - Results are in `time_data`, `frequency_data`, `time_frequency_data` and `statistics_data`, all
