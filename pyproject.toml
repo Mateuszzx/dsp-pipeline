@@ -1,6 +1,6 @@
 [project]
 name = "dsp_pipeline"
-version = "0.3.0"
+version = "0.4.0"
 description = "Package of tools for easy pipeline creation and data analysis."
 readme = "README.md"
 authors = [

@@ -3,7 +3,7 @@
 What changed for projects that use `dsp_pipeline`. While the version starts with 0, a new middle
 number may need changes in your code; these are listed under "Check your code".
 
-## Unreleased
+## 0.4.0 - 2026-12-23
 
 ### Added
 
