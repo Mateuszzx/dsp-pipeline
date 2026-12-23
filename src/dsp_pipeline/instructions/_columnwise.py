@@ -126,9 +126,112 @@ def column_values(data: DataInterface, col: str) -> np.ndarray:
     return as_signal(series.cast(pl.Float64).to_numpy(), f"Column '{col}'")
 
 
+def time_in_seconds(data: DataInterface) -> np.ndarray:
+    """
+    Get the time column in seconds.
+
+    Parameters
+    ----------
+    data : DataInterface
+
+    Returns
+    -------
+    np.ndarray
+        Numbers are taken as seconds. Dates and durations are counted from the first sample.
+
+    Raises
+    ------
+    ValueError
+        If the column does not contain numbers, dates or durations.
+    """
+    series = data.time_data[TIME_COLUMN]
+    if series.dtype.is_numeric():
+        return series.cast(pl.Float64).to_numpy()
+    if series.dtype == pl.Date:
+        series = series.cast(pl.Datetime("us"))
+    if not isinstance(series.dtype, (pl.Datetime, pl.Duration)):
+        raise ValueError(
+            f"Column '{TIME_COLUMN}' has the type {series.dtype}; it must contain seconds, dates "
+            "with times, or durations.",
+        )
+    # Counting from the first sample in integers keeps the full precision of dates.
+    elapsed = (series - series.drop_nulls().first()).dt.total_nanoseconds()
+    return elapsed.cast(pl.Float64).to_numpy() / 1e9
+
+
+def _same_rate(first: float, second: float) -> bool:
+    """
+    Compare sample rates with a tolerance of 1 %.
+
+    Parameters
+    ----------
+    first : float
+    second : float
+
+    Returns
+    -------
+    bool
+    """
+    return abs(first - second) <= 0.01 * second
+
+
+def check_rate_matches_time(data: DataInterface, rate: float) -> None:
+    """
+    Check that a given sample rate does not contradict the time column.
+
+    Irregular times are accepted if either the typical or the average step fits, which allows for
+    jitter, gaps, and timestamps that are coarser than the sampling.
+
+    Parameters
+    ----------
+    data : DataInterface
+    rate : float
+        Sample rate in Hz.
+
+    Raises
+    ------
+    ValueError
+        If it does.
+    """
+    if TIME_COLUMN not in data.time_data.columns:
+        return
+    try:
+        time = time_in_seconds(data)
+    except ValueError:
+        return  # Not needed, because the rate is known.
+    time = time[np.isfinite(time)]
+    if time.size < 2:
+        return
+    average = (time[-1] - time[0]) / (time.size - 1)
+    if average > 0 and _same_rate(1 / average, rate):
+        return
+    steps = np.diff(time)
+    typical = float(np.median(steps))
+    if typical > 0 and _same_rate(1 / typical, rate):
+        return
+    if typical == 0 and average > 0:
+        # Several samples share a timestamp, so the duration is only known to one timestamp step.
+        resolution = steps[steps > 0].min()
+        if abs((time.size - 1) / rate - (time[-1] - time[0])) <= resolution:
+            return
+
+    step = typical if typical > 0 else average
+    if step <= 0:
+        raise ValueError(f"Column '{TIME_COLUMN}' is not increasing.")
+    message = (
+        f"The sample rate is given as {rate:g} Hz, but column '{TIME_COLUMN}' says {1 / step:g} Hz"
+    )
+    for unit, factor in (("ms", 1e3), ("us", 1e6), ("ns", 1e9)):
+        if _same_rate(factor / step, rate):
+            raise ValueError(f"{message}. The times look like {unit}; set time_unit='{unit}'.")
+    raise ValueError(f"{message}. Correct one of them, or remove the '{TIME_COLUMN}' column.")
+
+
 def resolve_sample_rate(data: DataInterface, value: float | None = None) -> float:
     """
-    Find the sample rate: explicit value, then ``metadata["sample_rate"]``, then the time column.
+    Find the sample rate and store it in ``metadata["sample_rate"]``.
+
+    It is taken from the instruction, the metadata or the time column, which must agree.
 
     Parameters
     ----------
@@ -144,25 +247,66 @@ def resolve_sample_rate(data: DataInterface, value: float | None = None) -> floa
     Raises
     ------
     ValueError
-        If the rate is not positive, cannot be determined, or the time column is not uniform.
+        If the rate is not positive, cannot be determined, is contradictory, or the time column is
+        not uniform.
     """
+    known = (data.metadata or {}).get(SAMPLE_RATE_KEY)
+    if (
+        value is not None
+        and known is not None
+        and not _same_rate(check_rate(value), check_rate(known))
+    ):
+        raise ValueError(
+            f"The step sets a sample rate of {value:g} Hz, but the data has {known:g} Hz. "
+            "Remove it from the step; the rate of the data is used automatically.",
+        )
     if value is None:
-        value = (data.metadata or {}).get(SAMPLE_RATE_KEY)
+        value = known
     if value is not None:
-        return check_rate(value)
+        rate = check_rate(value)
+        check_rate_matches_time(data, rate)
+    else:
+        rate = _rate_from_time(data)
+    # A new dict, because loaders may share one metadata dict between data sets.
+    data.metadata = {**(data.metadata or {}), SAMPLE_RATE_KEY: rate}
+    return rate
 
+
+def _rate_from_time(data: DataInterface) -> float:
+    """
+    Calculate the sample rate from the time column.
+
+    Parameters
+    ----------
+    data : DataInterface
+
+    Returns
+    -------
+    float
+        Sample rate in Hz.
+
+    Raises
+    ------
+    ValueError
+        If there is no time column or it is not uniform.
+    """
     if TIME_COLUMN not in data.time_data.columns:
         raise ValueError(
-            f"Unknown sample rate: set '{SAMPLE_RATE_KEY}' in the instruction kwargs or the "
-            f"metadata, or provide a '{TIME_COLUMN}' column in seconds.",
+            f"Unknown sample rate: set '{SAMPLE_RATE_KEY}' in Hz, or provide a '{TIME_COLUMN}' "
+            "column.",
         )
-    time = column_values(data, TIME_COLUMN)
+    time = as_signal(time_in_seconds(data), f"Column '{TIME_COLUMN}'")
     if time.size < 2:
         raise ValueError("At least two samples are needed to determine the sample rate.")
     step = (time[-1] - time[0]) / (time.size - 1)
     if step <= 0 or not np.allclose(np.diff(time), step, rtol=1e-2, atol=0):
-        raise ValueError(f"Column '{TIME_COLUMN}' is not uniformly increasing; resample it first.")
-    return float(1 / step)
+        raise ValueError(
+            f"Column '{TIME_COLUMN}' is not uniformly increasing. If the signal was sampled "
+            f"evenly, set '{SAMPLE_RATE_KEY}' in Hz.",
+        )
+    # Times such as 0.001 have no exact binary form, which would give 1000.0000000000001 Hz.
+    rate = float(1 / step)
+    return float(round(rate)) if abs(rate - round(rate)) < 1e-9 * rate else rate
 
 
 def time_origin(data: DataInterface) -> float:

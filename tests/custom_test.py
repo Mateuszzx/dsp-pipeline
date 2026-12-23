@@ -46,7 +46,7 @@ def test_sample_rate_is_filled_in(kind):
         }[kind]
 
     Pipeline().add("probe", "x").process(X, sample_rate=250)
-    Pipeline().add("probe", "x", sample_rate=50).process(X, sample_rate=250)
+    Pipeline().add("probe", "x", sample_rate=50).process(X)
     assert seen == [250, 50]
 
 

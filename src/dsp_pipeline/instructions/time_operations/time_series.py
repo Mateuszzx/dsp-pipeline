@@ -124,6 +124,41 @@ class ColumnTransform(TimeSeriesOperation):
         return data
 
 
+def _new_time(old: pl.Series, size: int, rate: float) -> pl.Series:
+    """
+    Make a time column for a new sample rate, with the start and type of the old one.
+
+    Parameters
+    ----------
+    old : pl.Series
+    size : int
+    rate : float
+        New sample rate in Hz.
+
+    Returns
+    -------
+    pl.Series
+
+    Raises
+    ------
+    ValueError
+        If the old column does not start with a time.
+    """
+    seconds = np.arange(size) / rate
+    start = old[0]
+    if start is None or old.dtype == pl.String:
+        raise ValueError(f"Column '{TIME_COLUMN}' does not start with a valid time.")
+    if old.dtype.is_numeric():
+        return pl.Series(TIME_COLUMN, float(start) + seconds)
+    first = old.head(1).cast(pl.Datetime("us")) if old.dtype == pl.Date else old.head(1)
+    offsets = pl.Series(np.rint(seconds * 1e9).astype(np.int64)).cast(pl.Duration("ns"))
+    if isinstance(first.dtype, pl.Datetime):
+        first = first.cast(pl.Datetime("ns", first.dtype.time_zone))
+    return (pl.Series(TIME_COLUMN, [first[0]] * size, dtype=first.dtype) + offsets).alias(
+        TIME_COLUMN,
+    )
+
+
 class RateChange(TimeSeriesOperation):
     """
     Base for operations that change the sample rate, and with it the length of the time data.
@@ -186,9 +221,7 @@ class RateChange(TimeSeriesOperation):
         if dropped:
             log.warning(tag, f"'{self.instruction_name}' drops unprocessed columns: {dropped}")
         if TIME_COLUMN in data.time_data.columns:
-            start = column_values(data, TIME_COLUMN)[0]
-            time = start + np.arange(len(results[0])) / new_rate
-            results.insert(0, pl.Series(TIME_COLUMN, time))
+            results.insert(0, _new_time(data.time_data[TIME_COLUMN], len(results[0]), new_rate))
 
         data.time_data = pl.DataFrame(results)
         # A new dict, because loaders may share one metadata dict between data sets.

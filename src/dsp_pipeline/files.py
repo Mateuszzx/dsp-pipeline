@@ -7,14 +7,17 @@ from __future__ import annotations
 import copy
 from collections.abc import Iterable, Mapping
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import numpy as np
 import polars as pl
 
 from dsp_pipeline.data import DataInterface
+from dsp_pipeline.instructions._columnwise import TIME_COLUMN
 from dsp_pipeline.load import read_file
 
+TimeUnit = Literal["s", "ms", "us", "ns"]
+_PER_SECOND: dict[str, float] = {"s": 1, "ms": 1e3, "us": 1e6, "ns": 1e9}
 RESULT_KINDS = ("time", "frequency", "time_frequency", "statistics")
 
 
@@ -23,6 +26,7 @@ def read_data(
     sample_rate: float | None = None,
     columns: list[str] | None = None,
     metadata: dict[str, Any] | None = None,
+    time_unit: TimeUnit = "s",
 ) -> DataInterface:
     """
     Read one CSV or NPY file.
@@ -31,11 +35,13 @@ def read_data(
     ----------
     path : str | Path
     sample_rate : float | None
-        Sample rate in Hz. Not needed if the file has a ``time`` column in seconds.
+        Sample rate in Hz. Not needed if the file has a ``time`` column.
     columns : list[str] | None
         Column names, for files that do not contain them: NPY, and CSV without a header row.
     metadata : dict[str, Any] | None
         Any extra information to keep with the data.
+    time_unit : str
+        Unit of a numeric ``time`` column: "s", "ms", "us" or "ns". It is converted to seconds.
 
     Returns
     -------
@@ -60,10 +66,47 @@ def read_data(
     info = dict(metadata or {})
     if sample_rate is not None:
         info["sample_rate"] = sample_rate
-    return DataInterface(id=path.stem, metadata=info, data=frame)
+    return DataInterface(id=path.stem, metadata=info, data=_convert_time(frame, time_unit))
 
 
-def to_data(data: Any, sample_rate: float | None = None) -> DataInterface:
+def _convert_time(frame: pl.DataFrame, unit: TimeUnit) -> pl.DataFrame:
+    """
+    Convert a numeric time column to seconds, and dates written as text to real dates.
+
+    Parameters
+    ----------
+    frame : pl.DataFrame
+    unit : str
+
+    Returns
+    -------
+    pl.DataFrame
+
+    Raises
+    ------
+    ValueError
+        If the unit is unknown or there is no numeric time column to apply it to.
+    """
+    if unit not in _PER_SECOND:
+        raise ValueError(f"Unknown time_unit '{unit}'; use one of {list(_PER_SECOND)}.")
+    dtype = frame.schema.get(TIME_COLUMN)
+    if unit != "s":
+        if dtype is None or not dtype.is_numeric():
+            raise ValueError(f"time_unit='{unit}' needs a '{TIME_COLUMN}' column with numbers.")
+        return frame.with_columns(pl.col(TIME_COLUMN).cast(pl.Float64) / _PER_SECOND[unit])
+    if dtype == pl.String:
+        try:
+            return frame.with_columns(pl.col(TIME_COLUMN).str.to_datetime())
+        except pl.exceptions.PolarsError:
+            return frame  # Operations that need the time explain the problem.
+    return frame
+
+
+def to_data(
+    data: Any,
+    sample_rate: float | None = None,
+    time_unit: TimeUnit = "s",
+) -> DataInterface:
     """
     Wrap data that is already in memory.
 
@@ -73,7 +116,9 @@ def to_data(data: Any, sample_rate: float | None = None) -> DataInterface:
         DataInterface, Polars or Pandas DataFrame, mapping of column names to values, or a
         one-dimensional array or list, which becomes the column ``x``.
     sample_rate : float | None
-        Sample rate in Hz. Not needed if there is a ``time`` column in seconds.
+        Sample rate in Hz. Not needed if there is a ``time`` column.
+    time_unit : str
+        Unit of a numeric ``time`` column: "s", "ms", "us" or "ns". It is converted to seconds.
 
     Returns
     -------
@@ -103,6 +148,8 @@ def to_data(data: Any, sample_rate: float | None = None) -> DataInterface:
                 "names to values, or a one-dimensional array.",
             )
         result = DataInterface(id="data", metadata={}, data=frame)
+    if result.time_data is not None:
+        result.time_data = _convert_time(result.time_data, time_unit)
     if sample_rate is not None:
         result.metadata["sample_rate"] = sample_rate
     return result

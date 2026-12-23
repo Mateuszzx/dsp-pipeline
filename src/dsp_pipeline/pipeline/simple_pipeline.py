@@ -16,7 +16,12 @@ import yaml
 
 from dsp_pipeline.custom import load_algorithms
 from dsp_pipeline.data import DataInterface
-from dsp_pipeline.files import find_files, read_data, to_data
+from dsp_pipeline.files import TimeUnit, find_files, read_data, to_data
+from dsp_pipeline.instructions._columnwise import (
+    SAMPLE_RATE_KEY,
+    check_rate,
+    check_rate_matches_time,
+)
 from dsp_pipeline.instructions.instruction import (
     INSTRUCTION_REGISTER,
     Instruction,
@@ -253,7 +258,7 @@ class Pipeline(IPipeline):
         pattern : str | Path
             File or glob pattern such as ``data/*.csv``.
         options : Any
-            ``sample_rate``, ``columns`` and ``metadata``, see ``read_data``.
+            ``sample_rate``, ``time_unit``, ``columns`` and ``metadata``, see ``read_data``.
 
         Returns
         -------
@@ -321,6 +326,7 @@ class Pipeline(IPipeline):
         self,
         items: Iterable[Any],
         sample_rate: float | None = None,
+        time_unit: TimeUnit = "s",
         workers: int = 1,
         processes: bool = False,
     ) -> list[DataInterface]:
@@ -333,6 +339,8 @@ class Pipeline(IPipeline):
             Anything that ``process`` accepts. Items without an id are called data_1, data_2, ...
         sample_rate : float | None
             Sample rate in Hz of all items, if they have no ``time`` column.
+        time_unit : str
+            Unit of a numeric ``time`` column: "s", "ms", "us" or "ns".
         workers : int
             Number of items to process at the same time.
         processes : bool
@@ -348,9 +356,9 @@ class Pipeline(IPipeline):
             """Wrap the items one at a time."""
             for number, item in enumerate(items, start=1):
                 if isinstance(item, (str, Path)):
-                    yield _File(Path(item), {"sample_rate": sample_rate})
+                    yield _File(Path(item), {"sample_rate": sample_rate, "time_unit": time_unit})
                     continue
-                data = to_data(item, sample_rate)
+                data = to_data(item, sample_rate, time_unit)
                 if not isinstance(item, DataInterface):
                     data.id = f"data_{number}"
                 yield data
@@ -454,7 +462,12 @@ class Pipeline(IPipeline):
             seen.add(data.id)
             yield data
 
-    def process(self, data: Any, sample_rate: float | None = None) -> DataInterface:
+    def process(
+        self,
+        data: Any,
+        sample_rate: float | None = None,
+        time_unit: TimeUnit = "s",
+    ) -> DataInterface:
         """
         Process a single signal. The input is not modified.
 
@@ -465,6 +478,8 @@ class Pipeline(IPipeline):
             values, or a one-dimensional array, which becomes the column ``x``.
         sample_rate : float | None
             Sample rate in Hz. Not needed if there is a ``time`` column in seconds.
+        time_unit : str
+            Unit of a numeric ``time`` column: "s", "ms", "us" or "ns".
 
         Returns
         -------
@@ -477,8 +492,14 @@ class Pipeline(IPipeline):
         """
         if isinstance(data, (str, Path)):
             data = read_data(data)
-        result = to_data(data, sample_rate)
+        result = to_data(data, sample_rate, time_unit)
         name = result.id
+        rate = result.metadata.get(SAMPLE_RATE_KEY)
+        if rate is not None and result.time_data is not None:
+            try:
+                check_rate_matches_time(result, check_rate(rate))
+            except (TypeError, ValueError) as error:
+                raise PipelineError(f"Cannot use '{name}': {error}") from error
 
         for number, step in enumerate(self.instruction_set, start=1):
             where = f"Step {number} ({step.operation}) failed for '{name}'"
@@ -573,7 +594,11 @@ class Pipeline(IPipeline):
 
         if config.get("data") is not None:
             options = config["data"]
-            _check_keys(options, {"files", "sample_rate", "columns", "metadata"}, "'data'")
+            _check_keys(
+                options,
+                {"files", "sample_rate", "time_unit", "columns", "metadata"},
+                "'data'",
+            )
             if "files" not in options:
                 raise PipelineError("Missing 'files' in 'data'.")
             pattern = path.parent / options["files"]

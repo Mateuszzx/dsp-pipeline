@@ -163,7 +163,10 @@ uv run dsp-pipeline operations iir_filter  # show the parameters of one
 
 - CSV files with a header row work as they are. For NPY files and CSV files without a header, pass
   `columns=[...]` to `read()` or `read_data()`.
-- The sample rate is taken from a `time` column in seconds. Without one, pass `sample_rate=` in Hz.
+- The sample rate is taken from a `time` column, which holds seconds or dates with times. For other
+  units, pass `time_unit="ms"` (or `"us"`, `"ns"`). Without such a column, pass `sample_rate=` in Hz.
+- If the given sample rate and the `time` column disagree by more than 1 %, processing stops. The
+  rate that was used is in `result.metadata["sample_rate"]`; check it if you are unsure of the unit.
 - Results are in `time_data`, `frequency_data`, `time_frequency_data` and `statistics_data`, all
   Polars DataFrames.
 - Time operations replace the column they process. Add `suffix="_new"` to keep the original

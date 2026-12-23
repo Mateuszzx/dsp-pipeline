@@ -9,6 +9,7 @@ A pipeline can be described in a YAML file:
    data:
      files: data/*.csv
      sample_rate: 1000            # in Hz, only without a "time" column
+     # time_unit: ms              # if the "time" column is not in seconds
    instructions:
      - operation: iir_filter
        columns: x

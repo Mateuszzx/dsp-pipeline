@@ -222,7 +222,7 @@ def test_statistics():
 def test_sample_rate_sources():
     params = {"cutoff": 50}
     from_time = x(run(IirFilter(), make(), **params))
-    explicit = x(run(IirFilter(), make({"sample_rate": 1}), sample_rate=RATE, **params))
+    explicit = x(run(IirFilter(), make({"sample_rate": RATE}), sample_rate=RATE, **params))
     np.testing.assert_allclose(from_time, explicit)
     data = make()
     data.time_data = data.time_data.drop("time")

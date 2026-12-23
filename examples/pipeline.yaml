@@ -1,7 +1,8 @@
 # Run with: uv run dsp-pipeline run examples/pipeline.yaml -o examples/results
 data:
   files: data/*.csv     # relative to this file
-  # sample_rate: 1000   # in Hz; only needed without a "time" column in seconds
+  # sample_rate: 1000   # in Hz; only needed without a "time" column
+  # time_unit: ms       # if the "time" column is not in seconds
   # columns: [time, x]  # only needed if the files have no header row
 
 instructions:
