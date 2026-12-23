@@ -99,7 +99,7 @@ def test_mistakes_are_explained(tmp_path):
         ("", "must be a mapping"),
         ("instructions: []", "list of 'instructions'"),
         ("instructions: [{columns: [x]}]", "Missing 'operation'"),
-        ("instructions: [{operation: iir_filter, cutoff: 5}]", "Unknown keys"),
+        ("instructions: [{operation: iir_filter, cutoff: 5}]", "Unknown key 'cutoff' in instruction 1"),
         ("instructions: [{operation: fft, type: export}]", "Wrong type"),
         ("instructions: [{operation: fft}]\ndata: {}", "Missing 'files'"),
         ("a: [", "not valid YAML"),

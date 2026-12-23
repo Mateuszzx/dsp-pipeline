@@ -17,6 +17,12 @@ from dsp_pipeline.instructions._columnwise import (
     column_values,
     resolve_sample_rate,
 )
+from dsp_pipeline.instructions.parameters import (
+    SAMPLE_RATE_OPTION,
+    SUFFIX_OPTION,
+    Parameters,
+    parameters_of,
+)
 from dsp_pipeline.logger import LibraryLogger
 
 log = LibraryLogger()
@@ -87,6 +93,16 @@ class ColumnTransform(TimeSeriesOperation):
         -------
         np.ndarray
         """
+
+    def accepted_parameters(self) -> Parameters:
+        """
+        Read the parameters from the calculation.
+
+        Returns
+        -------
+        Parameters
+        """
+        return parameters_of(self._transform, skip=1) | SAMPLE_RATE_OPTION | SUFFIX_OPTION
 
     def execute(
         self,
@@ -184,6 +200,16 @@ class RateChange(TimeSeriesOperation):
         tuple[np.ndarray, float]
             New values and new sample rate in Hz.
         """
+
+    def accepted_parameters(self) -> Parameters:
+        """
+        Read the parameters from the calculation.
+
+        Returns
+        -------
+        Parameters
+        """
+        return parameters_of(self._change_rate, skip=2) | SAMPLE_RATE_OPTION
 
     def execute(
         self,

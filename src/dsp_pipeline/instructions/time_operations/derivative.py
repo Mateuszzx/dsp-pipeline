@@ -5,6 +5,7 @@ Numerical differentiation of time series.
 import numpy as np
 
 from dsp_pipeline.instructions import register_instruction
+from dsp_pipeline.instructions.parameters import Count
 from dsp_pipeline.instructions.time_operations.time_series import ColumnTransform
 
 
@@ -27,7 +28,7 @@ class Derivative(ColumnTransform):
         x: np.ndarray,
         *,
         sample_rate: float,
-        order: int = 1,
+        order: Count = 1,
     ) -> np.ndarray:
         """
         Process one column.

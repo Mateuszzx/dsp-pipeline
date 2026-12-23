@@ -5,6 +5,7 @@ Standard deviation of time series.
 import numpy as np
 
 from dsp_pipeline.instructions import register_instruction
+from dsp_pipeline.instructions.parameters import CountOrZero
 from dsp_pipeline.instructions.statistic_analysis.statistics_operation import ColumnStatistic
 
 
@@ -22,7 +23,7 @@ class Std(ColumnStatistic):
 
     instruction_name = "std"
 
-    def _reduce(self, x: np.ndarray, *, ddof: int = 1) -> float:
+    def _reduce(self, x: np.ndarray, *, ddof: CountOrZero = 1) -> float:
         """
         Reduce one column.
 

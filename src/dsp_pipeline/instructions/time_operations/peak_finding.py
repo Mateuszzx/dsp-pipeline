@@ -6,6 +6,7 @@ import numpy as np
 from scipy import signal
 
 from dsp_pipeline.instructions import register_instruction
+from dsp_pipeline.instructions.parameters import Limits, Positive
 from dsp_pipeline.instructions.time_operations.time_series import ColumnTransform
 
 
@@ -35,11 +36,11 @@ class PeakFinding(ColumnTransform):
         self,
         x: np.ndarray,
         *,
-        height: float | None = None,
-        threshold: float | None = None,
-        distance: float | None = None,
-        prominence: float | None = None,
-        width: float | None = None,
+        height: Limits | None = None,
+        threshold: Limits | None = None,
+        distance: Positive | None = None,
+        prominence: Limits | None = None,
+        width: Limits | None = None,
     ) -> np.ndarray:
         """
         Process one column.

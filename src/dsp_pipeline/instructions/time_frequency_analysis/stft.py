@@ -8,6 +8,7 @@ from scipy import signal
 
 from dsp_pipeline.instructions import register_instruction
 from dsp_pipeline.instructions._columnwise import ColumnAnalysis
+from dsp_pipeline.instructions.parameters import Count, CountOrZero, Window, check_segments
 from dsp_pipeline.instructions.time_frequency_analysis.time_frequency import (
     TimeFrequencyOperation,
 )
@@ -33,6 +34,7 @@ class STFT(ColumnAnalysis, TimeFrequencyOperation):
     instruction_name = "stft"
     result_attribute = "time_frequency_data"
     result_keys = ["time", "frequency"]
+    check_combination = staticmethod(check_segments)
 
     def _analyze(
         self,
@@ -40,9 +42,9 @@ class STFT(ColumnAnalysis, TimeFrequencyOperation):
         sample_rate: float,
         start: float = 0.0,
         *,
-        window: str = "hann",
-        nperseg: int = 256,
-        noverlap: int | None = None,
+        window: Window = "hann",
+        nperseg: Count = 256,
+        noverlap: CountOrZero | None = None,
     ) -> pl.DataFrame:
         """
         Analyze one column.

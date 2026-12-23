@@ -11,9 +11,10 @@ from collections.abc import Iterable, Iterator
 from concurrent.futures.process import BrokenProcessPool
 from dataclasses import dataclass, replace
 from pathlib import Path
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 import yaml
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, ValidationError
 
 from dsp_pipeline.custom import load_algorithms
 from dsp_pipeline.data import DataInterface
@@ -29,6 +30,7 @@ from dsp_pipeline.instructions.instruction import (
     InstructionType,
     execute_instruction,
 )
+from dsp_pipeline.instructions.parameters import Positive, check_parameters
 from dsp_pipeline.logger import LibraryLogger
 from dsp_pipeline.pipeline.parallel import load_operations, operation_sources, ordered_map
 from dsp_pipeline.pipeline.pipeline import IPipeline
@@ -95,27 +97,86 @@ def _check_operation(name: str) -> None:
     raise PipelineError(f"Unknown operation '{name}'; {hint}")
 
 
-def _check_keys(section: Any, allowed: set[str], where: str) -> None:
+class _Section(BaseModel):
+    """Part of a configuration file. Unknown keys are mistakes."""
+
+    model_config = ConfigDict(extra="forbid")
+
+
+_Names = Annotated[
+    list[str],
+    BeforeValidator(lambda value: [value] if isinstance(value, str) else value),
+]
+
+
+class _Step(_Section):
+    """One of the ``instructions``."""
+
+    operation: str
+    type: str | None = None
+    columns: _Names | None = None
+    kwargs: dict[str, Any] | None = None
+
+
+class _Source(_Section):
+    """The ``data`` section, with the options of ``read_data``."""
+
+    files: str
+    sample_rate: Positive | None = None
+    time_unit: TimeUnit = "s"
+    columns: _Names | None = None
+    metadata: dict[str, Any] | None = None
+
+
+class _Config(_Section):
+    """A whole configuration file."""
+
+    instructions: Annotated[list[_Step], Field(min_length=1)]
+    algorithms: _Names | None = None
+    data: _Source | None = None
+
+
+def _explain_config(error: ValidationError, path: Path) -> str:
     """
-    Check that a configuration section is a mapping with only known keys.
+    Describe the mistakes in a configuration file.
 
     Parameters
     ----------
-    section : Any
-    allowed : set[str]
-    where : str
-        Name of the section for the error message.
+    error : ValidationError
+    path : Path
 
-    Raises
-    ------
-    PipelineError
-        If it is not.
+    Returns
+    -------
+    str
     """
-    if not isinstance(section, dict):
-        raise PipelineError(f"{where} must be a mapping with the keys {sorted(allowed)}.")
-    unknown = sorted(str(key) for key in set(section) - allowed)
-    if unknown:
-        raise PipelineError(f"Unknown keys {unknown} in {where}; allowed: {sorted(allowed)}.")
+    problems = []
+    for detail in error.errors(include_url=False):
+        keys = list(detail["loc"])
+        model: type[_Section] = _Config
+        where = ""
+        if keys[:1] == ["instructions"] and len(keys) > 1:
+            model, where = _Step, f" in instruction {int(keys[1]) + 1}"
+            keys = keys[2:]
+        elif keys[:1] == ["data"] and len(keys) > 1:
+            model, where = _Source, " in 'data'"
+            keys = keys[1:]
+        allowed = sorted(model.model_fields)
+        name = ".".join(map(str, keys))
+        message = detail["msg"].removeprefix("Input ")
+        if detail["type"] in ("model_type", "model_attributes_type"):
+            section = f"'{name}'" if name else where.removeprefix(" in ") or "The file"
+            problems.append(f"{section} must be a mapping with the keys {allowed}")
+        elif detail["type"] == "extra_forbidden":
+            similar = difflib.get_close_matches(name, allowed, 1)
+            hint = f"did you mean '{similar[0]}'?" if similar else f"allowed: {allowed}"
+            problems.append(f"Unknown key '{name}'{where}, {hint}")
+        elif name == "instructions":
+            problems.append("The file must contain a list of 'instructions'")
+        elif detail["type"] == "missing":
+            problems.append(f"Missing '{name}'{where}")
+        else:
+            problems.append(f"'{name}'{where} {message}, got {detail['input']!r}")
+    return f"'{path}' is not valid: {'; '.join(problems)}"
 
 
 @dataclass(frozen=True)
@@ -272,8 +333,17 @@ class Pipeline(IPipeline):
         -------
         Pipeline
             The same pipeline, so that calls can be chained.
+
+        Raises
+        ------
+        PipelineError
+            If the operation does not exist, or its parameters are unknown, missing or invalid.
         """
         _check_operation(operation)
+        try:
+            params = check_parameters(operation, INSTRUCTION_REGISTER[operation], params)
+        except ValueError as error:
+            raise PipelineError(str(error)) from error
         if operation == "detrend":
             # By default detrend only logs failures, which would pass on unprocessed data.
             params.setdefault("strict", True)
@@ -652,42 +722,29 @@ class Pipeline(IPipeline):
                 config = yaml.safe_load(file)
             except yaml.YAMLError as error:
                 raise PipelineError(f"'{path}' is not valid YAML: {error}") from error
-        _check_keys(config, {"algorithms", "data", "instructions"}, f"'{path}'")
-        sources = config.get("algorithms") or []
-        for source in [sources] if isinstance(sources, str) else sources:
+        try:
+            settings = _Config.model_validate(config)
+        except ValidationError as error:
+            raise PipelineError(_explain_config(error, path)) from None
+        for source in settings.algorithms or []:
             try:
                 load_algorithms(path.parent / source)
             except Exception as error:
                 raise PipelineError(f"Cannot load algorithms from '{source}': {error}") from error
-        steps = config.get("instructions")
-        if not isinstance(steps, list) or not steps:
-            raise PipelineError(f"'{path}' must contain a list of 'instructions'.")
 
         pipeline = cls()
-        for number, step in enumerate(steps, start=1):
-            where = f"instruction {number}"
-            _check_keys(step, {"type", "operation", "columns", "kwargs"}, where)
-            if "operation" not in step:
-                raise PipelineError(f"Missing 'operation' in {where}.")
-            columns = step.get("columns") or []
-            columns = [columns] if isinstance(columns, str) else columns
-            kwargs = step.get("kwargs") or {}
-            if not isinstance(kwargs, dict):
-                raise PipelineError(f"'kwargs' in {where} must be a mapping.")
-            pipeline.add(step["operation"], *columns, **kwargs)
+        for number, step in enumerate(settings.instructions, start=1):
+            try:
+                pipeline.add(step.operation, *step.columns or [], **step.kwargs or {})
+            except PipelineError as error:
+                raise PipelineError(f"Instruction {number} in '{path}': {error}") from error
             actual = pipeline.instruction_set[-1].type.value
-            if step.get("type", actual) != actual:
-                raise PipelineError(f"Wrong type in {where}: '{step['operation']}' is {actual}.")
+            if step.type not in (None, actual):
+                raise PipelineError(
+                    f"Wrong type in instruction {number}: '{step.operation}' is {actual}.",
+                )
 
-        if config.get("data") is not None:
-            options = config["data"]
-            _check_keys(
-                options,
-                {"files", "sample_rate", "time_unit", "columns", "metadata"},
-                "'data'",
-            )
-            if "files" not in options:
-                raise PipelineError("Missing 'files' in 'data'.")
-            pattern = path.parent / options["files"]
-            pipeline.read(pattern, **{k: v for k, v in options.items() if k != "files"})
+        if settings.data is not None:
+            options = settings.data.model_dump(exclude={"files"}, exclude_unset=True)
+            pipeline.read(path.parent / settings.data.files, **options)
         return pipeline

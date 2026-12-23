@@ -2,10 +2,13 @@
 Finite impulse response filtering of time series.
 """
 
+from typing import Any
+
 import numpy as np
 from scipy import signal
 
 from dsp_pipeline.instructions import register_instruction
+from dsp_pipeline.instructions.parameters import Band, Count, Cutoff, Window, check_band
 from dsp_pipeline.instructions.time_operations.time_series import ColumnTransform
 
 
@@ -32,15 +35,33 @@ class FirFilter(ColumnTransform):
     instruction_name = "fir_filter"
     needs_sample_rate = True
 
+    @staticmethod
+    def check_combination(params: dict[str, Any]) -> None:
+        """
+        Check the cutoff and the number of taps.
+
+        Parameters
+        ----------
+        params : dict[str, Any]
+
+        Raises
+        ------
+        ValueError
+            If they do not fit together.
+        """
+        check_band(params)
+        if params["btype"] in ("highpass", "bandstop") and params["numtaps"] % 2 == 0:
+            raise ValueError(f"'numtaps' should be odd for btype '{params['btype']}'")
+
     def _transform(
         self,
         x: np.ndarray,
         *,
         sample_rate: float,
-        cutoff: float | list[float],
-        btype: str = "lowpass",
-        numtaps: int = 101,
-        window: str = "hamming",
+        cutoff: Cutoff,
+        btype: Band = "lowpass",
+        numtaps: Count = 101,
+        window: Window = "hamming",
         zero_phase: bool = True,
     ) -> np.ndarray:
         """

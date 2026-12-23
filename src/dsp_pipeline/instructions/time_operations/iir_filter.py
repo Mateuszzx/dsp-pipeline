@@ -2,10 +2,13 @@
 Infinite impulse response filtering of time series.
 """
 
+from typing import Any, Literal
+
 import numpy as np
 from scipy import signal
 
 from dsp_pipeline.instructions import register_instruction
+from dsp_pipeline.instructions.parameters import Band, Count, Cutoff, Positive, check_band
 from dsp_pipeline.instructions.time_operations.time_series import ColumnTransform
 
 
@@ -36,17 +39,37 @@ class IirFilter(ColumnTransform):
     instruction_name = "iir_filter"
     needs_sample_rate = True
 
+    @staticmethod
+    def check_combination(params: dict[str, Any]) -> None:
+        """
+        Check the cutoff, and the ripple that some filters need.
+
+        Parameters
+        ----------
+        params : dict[str, Any]
+
+        Raises
+        ------
+        ValueError
+            If they do not fit together.
+        """
+        check_band(params)
+        needed = {"cheby1": ["rp"], "cheby2": ["rs"], "ellip": ["rp", "rs"]}
+        for name in needed.get(params["ftype"], []):
+            if params[name] is None:
+                raise ValueError(f"ftype '{params['ftype']}' also needs '{name}'")
+
     def _transform(
         self,
         x: np.ndarray,
         *,
         sample_rate: float,
-        cutoff: float | list[float],
-        btype: str = "lowpass",
-        order: int = 4,
-        ftype: str = "butter",
-        rp: float | None = None,
-        rs: float | None = None,
+        cutoff: Cutoff,
+        btype: Band = "lowpass",
+        order: Count = 4,
+        ftype: Literal["butter", "cheby1", "cheby2", "ellip", "bessel"] = "butter",
+        rp: Positive | None = None,
+        rs: Positive | None = None,
         zero_phase: bool = True,
     ) -> np.ndarray:
         """

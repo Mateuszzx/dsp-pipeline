@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import Any
 
+from dsp_pipeline.instructions.parameters import Parameters
 from dsp_pipeline.logger import LibraryLogger
 
 log = LibraryLogger()
@@ -138,6 +139,28 @@ class Operation(ABC):
     @abstractmethod
     def __init__(self):
         pass
+
+    def accepted_parameters(self) -> Parameters | None:
+        """
+        Declare the parameters, so that mistakes are found before any data is processed.
+
+        Returns
+        -------
+        Parameters | None
+            None to accept all parameters unchecked.
+        """
+        return None
+
+    @staticmethod  # noqa: B027
+    def check_combination(params: dict[str, Any]) -> None:
+        """
+        Check parameters that depend on each other. Does nothing by default.
+
+        Parameters
+        ----------
+        params : dict[str, Any]
+            All parameters, including defaults. Each one is valid by itself.
+        """
 
     @abstractmethod
     def execute(

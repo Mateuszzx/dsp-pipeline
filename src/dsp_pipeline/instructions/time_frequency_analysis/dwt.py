@@ -8,6 +8,7 @@ import pywt
 
 from dsp_pipeline.instructions import register_instruction
 from dsp_pipeline.instructions._columnwise import ColumnAnalysis
+from dsp_pipeline.instructions.parameters import CountOrZero, DiscreteWavelet
 from dsp_pipeline.instructions.time_frequency_analysis.time_frequency import (
     TimeFrequencyOperation,
 )
@@ -40,8 +41,8 @@ class DWT(ColumnAnalysis, TimeFrequencyOperation):
         sample_rate: float,
         start: float = 0.0,
         *,
-        wavelet: str = "db4",
-        level: int | None = None,
+        wavelet: DiscreteWavelet = "db4",
+        level: CountOrZero | None = None,
     ) -> pl.DataFrame:
         """
         Analyze one column.

@@ -9,6 +9,7 @@ from scipy import signal
 from dsp_pipeline.instructions import register_instruction
 from dsp_pipeline.instructions._columnwise import ColumnAnalysis
 from dsp_pipeline.instructions.frequency_analysis.frequency import FrequencyOperation
+from dsp_pipeline.instructions.parameters import Window
 
 
 @register_instruction
@@ -34,7 +35,7 @@ class FFT(ColumnAnalysis, FrequencyOperation):
         sample_rate: float,
         start: float = 0.0,
         *,
-        window: str = "boxcar",
+        window: Window = "boxcar",
     ) -> pl.DataFrame:
         """
         Analyze one column.

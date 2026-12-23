@@ -2,17 +2,22 @@
 This module contains the Detrend class for detrending time series data.
 """
 
-from typing import Any
+from typing import Any, Literal
 
 import polars as pl
 from scipy.signal import detrend as scipy_detrend
 
 from dsp_pipeline.instructions import register_instruction
+from dsp_pipeline.instructions.parameters import Parameters, parameters_of
 from dsp_pipeline.instructions.time_operations import TimeSeriesOperation
 from dsp_pipeline.logger import LibraryLogger
 
 log = LibraryLogger()
 tag = __name__
+
+
+def _parameters(*, type: Literal["linear", "constant"] = "linear", strict: bool = False) -> None:
+    """Declare the parameters of the operation."""
 
 
 @register_instruction
@@ -37,6 +42,16 @@ class Detrend(TimeSeriesOperation):
             f"Initialized Detrend operation with instruction name '{self.instruction_name}' \
 				and type '{self.instruction_type}'",
         )
+
+    def accepted_parameters(self) -> Parameters:
+        """
+        Read the parameters from the calculation.
+
+        Returns
+        -------
+        Parameters
+        """
+        return parameters_of(_parameters)
 
     def execute(
         self,

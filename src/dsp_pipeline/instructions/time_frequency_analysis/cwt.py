@@ -8,6 +8,7 @@ import pywt
 
 from dsp_pipeline.instructions import register_instruction
 from dsp_pipeline.instructions._columnwise import ColumnAnalysis
+from dsp_pipeline.instructions.parameters import ContinuousWavelet, Count, Positive
 from dsp_pipeline.instructions.time_frequency_analysis.time_frequency import (
     TimeFrequencyOperation,
 )
@@ -43,10 +44,10 @@ class CWT(ColumnAnalysis, TimeFrequencyOperation):
         sample_rate: float,
         start: float = 0.0,
         *,
-        wavelet: str = "cmor1.5-1.0",
-        min_frequency: float | None = None,
-        max_frequency: float | None = None,
-        n_frequencies: int = 64,
+        wavelet: ContinuousWavelet = "cmor1.5-1.0",
+        min_frequency: Positive | None = None,
+        max_frequency: Positive | None = None,
+        n_frequencies: Count = 64,
     ) -> pl.DataFrame:
         """
         Analyze one column.

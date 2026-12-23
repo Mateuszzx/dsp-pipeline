@@ -6,6 +6,7 @@ import numpy as np
 from scipy import signal
 
 from dsp_pipeline.instructions import register_instruction
+from dsp_pipeline.instructions.parameters import Numbers
 from dsp_pipeline.instructions.time_operations.time_series import ColumnTransform
 
 
@@ -28,7 +29,7 @@ class Convolve(ColumnTransform):
         self,
         x: np.ndarray,
         *,
-        kernel: list[float],
+        kernel: Numbers,
         normalize: bool = False,
     ) -> np.ndarray:
         """

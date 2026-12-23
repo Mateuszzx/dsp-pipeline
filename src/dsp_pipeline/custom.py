@@ -19,6 +19,7 @@ import polars as pl
 from dsp_pipeline.instructions import instruction
 from dsp_pipeline.instructions._columnwise import SAMPLE_RATE_KEY, ColumnAnalysis
 from dsp_pipeline.instructions.frequency_analysis import FrequencyOperation
+from dsp_pipeline.instructions.parameters import SAMPLE_RATE_OPTION, SUFFIX_OPTION, parameters_of
 from dsp_pipeline.instructions.statistic_analysis import ColumnStatistic
 from dsp_pipeline.instructions.time_frequency_analysis import TimeFrequencyOperation
 from dsp_pipeline.instructions.time_operations import ColumnTransform
@@ -126,7 +127,11 @@ def _register(function: Callable[..., Any], kind: Kind, name: str) -> None:
             table = table.with_columns(pl.col("time") + start)
         return table.with_columns(pl.col(keys).cast(pl.Float64))
 
+    accepted = parameters_of(function, skip=1) | SAMPLE_RATE_OPTION
+    if kind == "signal":
+        accepted |= SUFFIX_OPTION
     attributes: dict[str, Any] = {
+        "accepted_parameters": lambda self: accepted,
         "instruction_name": name,
         "source": (function.__module__, getattr(function, "__qualname__", name)),
         "needs_sample_rate": SAMPLE_RATE_KEY in parameters,

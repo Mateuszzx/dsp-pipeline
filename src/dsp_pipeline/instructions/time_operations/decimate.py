@@ -2,10 +2,13 @@
 Downsampling of time series by an integer factor.
 """
 
+from typing import Literal
+
 import numpy as np
 from scipy import signal
 
 from dsp_pipeline.instructions import register_instruction
+from dsp_pipeline.instructions.parameters import Count
 from dsp_pipeline.instructions.time_operations.time_series import RateChange
 
 
@@ -29,8 +32,8 @@ class Decimate(RateChange):
         x: np.ndarray,
         sample_rate: float,
         *,
-        factor: int,
-        ftype: str = "iir",
+        factor: Count,
+        ftype: Literal["iir", "fir"] = "iir",
     ) -> tuple[np.ndarray, float]:
         """
         Process one column.

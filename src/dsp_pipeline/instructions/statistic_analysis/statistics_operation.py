@@ -16,6 +16,7 @@ from dsp_pipeline.instructions._columnwise import (
     merge_results,
     resolve_sample_rate,
 )
+from dsp_pipeline.instructions.parameters import SAMPLE_RATE_OPTION, Parameters, parameters_of
 from dsp_pipeline.logger import LibraryLogger
 
 log = LibraryLogger()
@@ -87,6 +88,16 @@ class ColumnStatistic(StatisticsOperation):
         -------
         float
         """
+
+    def accepted_parameters(self) -> Parameters:
+        """
+        Read the parameters from the calculation.
+
+        Returns
+        -------
+        Parameters
+        """
+        return parameters_of(self._reduce, skip=1) | SAMPLE_RATE_OPTION
 
     def execute(
         self,

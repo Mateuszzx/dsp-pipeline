@@ -9,6 +9,7 @@ from scipy import signal
 from dsp_pipeline.instructions import register_instruction
 from dsp_pipeline.instructions._columnwise import ColumnAnalysis
 from dsp_pipeline.instructions.frequency_analysis.frequency import FrequencyOperation
+from dsp_pipeline.instructions.parameters import Count, CountOrZero, Window, check_segments
 
 
 @register_instruction
@@ -29,6 +30,7 @@ class Welch(ColumnAnalysis, FrequencyOperation):
     instruction_name = "welch"
     result_attribute = "frequency_data"
     result_keys = ["frequency"]
+    check_combination = staticmethod(check_segments)
 
     def _analyze(
         self,
@@ -36,9 +38,9 @@ class Welch(ColumnAnalysis, FrequencyOperation):
         sample_rate: float,
         start: float = 0.0,
         *,
-        window: str = "hann",
-        nperseg: int = 256,
-        noverlap: int | None = None,
+        window: Window = "hann",
+        nperseg: Count = 256,
+        noverlap: CountOrZero | None = None,
     ) -> pl.DataFrame:
         """
         Analyze one column.

@@ -13,3 +13,6 @@ files chosen with ``read``.
    results = pipeline.read("recordings/*.csv").run(workers=4)
 
 ``list_operations()`` lists the operations and ``describe_operation(name)`` shows the parameters.
+
+Parameters are checked when a step is added or a YAML file is loaded, so a misspelled, missing or
+invalid one raises ``PipelineError`` before any data is read.

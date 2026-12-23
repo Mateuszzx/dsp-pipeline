@@ -15,11 +15,22 @@ from matplotlib.figure import Figure
 
 from dsp_pipeline.data import DataInterface
 from dsp_pipeline.instructions.instruction import register_instruction
+from dsp_pipeline.instructions.parameters import Parameters, parameters_of
 from dsp_pipeline.instructions.visualize import drawing
 from dsp_pipeline.instructions.visualize.visualizer import IVisualizer
 
 # Matplotlib is not thread-safe, and pipelines can process several files at once.
 _LOCK = threading.Lock()
+
+
+def _common(
+    *,
+    path: str | Path | None = None,
+    show_results: bool = False,
+    title: str | None = None,
+) -> None:
+    """Declare the parameters common to all plots."""
+
 
 _COMMON = """
     path : str, optional
@@ -65,6 +76,33 @@ class PlotOperation(IVisualizer):
         kwargs : Any
         """
 
+    def accepted_parameters(self) -> Parameters:
+        """
+        Read the parameters from the calculation.
+
+        Returns
+        -------
+        Parameters
+        """
+        return parameters_of(self._draw, skip=3) | parameters_of(_common)
+
+    @staticmethod
+    def check_combination(params: dict[str, Any]) -> None:
+        """
+        Check that the plot is saved or shown.
+
+        Parameters
+        ----------
+        params : dict[str, Any]
+
+        Raises
+        ------
+        ValueError
+            If the plot would neither be saved nor shown.
+        """
+        if params["path"] is None and not params["show_results"]:
+            raise ValueError("Set 'path' to save the plot or 'show_results' to open it.")
+
     def _visualize(
         self,
         data: DataInterface,
@@ -89,8 +127,7 @@ class PlotOperation(IVisualizer):
         path = options.pop("path", None)
         show = options.pop("show_results", False)
         title = options.pop("title", data.id)
-        if path is None and not show:
-            raise ValueError("Set 'path' to save the plot or 'show_results' to open it.")
+        self.check_combination({"path": path, "show_results": show})
         with _LOCK:
             # Only figures made by pyplot can be shown, but pyplot also keeps them in memory.
             figure = plt.figure() if show else Figure()

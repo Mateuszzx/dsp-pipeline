@@ -2,6 +2,8 @@
 Hilbert transform of time series.
 """
 
+from typing import Literal
+
 import numpy as np
 from scipy import signal
 
@@ -29,7 +31,7 @@ class Hilbert(ColumnTransform):
         x: np.ndarray,
         *,
         sample_rate: float,
-        output: str = "envelope",
+        output: Literal["envelope", "phase", "frequency"] = "envelope",
     ) -> np.ndarray:
         """
         Process one column.

@@ -2,10 +2,13 @@
 Savitzky-Golay smoothing of time series.
 """
 
+from typing import Any
+
 import numpy as np
 from scipy import signal
 
 from dsp_pipeline.instructions import register_instruction
+from dsp_pipeline.instructions.parameters import Count, CountOrZero
 from dsp_pipeline.instructions.time_operations.time_series import ColumnTransform
 
 
@@ -24,12 +27,29 @@ class SavgolFilter(ColumnTransform):
 
     instruction_name = "savgol_filter"
 
+    @staticmethod
+    def check_combination(params: dict[str, Any]) -> None:
+        """
+        Check that the polynomial fits in the window.
+
+        Parameters
+        ----------
+        params : dict[str, Any]
+
+        Raises
+        ------
+        ValueError
+            If they do not fit together.
+        """
+        if params["polyorder"] >= params["window_length"]:
+            raise ValueError("'polyorder' should be less than 'window_length'")
+
     def _transform(
         self,
         x: np.ndarray,
         *,
-        window_length: int = 11,
-        polyorder: int = 3,
+        window_length: Count = 11,
+        polyorder: CountOrZero = 3,
     ) -> np.ndarray:
         """
         Process one column.

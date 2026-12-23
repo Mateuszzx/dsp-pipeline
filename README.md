@@ -173,6 +173,16 @@ uv run dsp-pipeline operations             # list all
 uv run dsp-pipeline operations iir_filter  # show the parameters of one
 ```
 
+Parameters are checked as soon as you add a step or load a YAML file, before any data is read:
+
+```
+iir_filter: unknown parameter 'cutof', did you mean 'cutoff'?
+iir_filter: 'btype' should be 'lowpass', 'highpass', 'bandpass' or 'bandstop', got 'low-pass'
+```
+
+Values that depend on the data, such as a cutoff above half the sample rate, are checked during the
+run.
+
 ## Your data
 
 - CSV files with a header row work as they are. For NPY files and CSV files without a header, pass
@@ -206,6 +216,9 @@ def moving_rms(x, *, sample_rate, window=0.05):
 
 Pipeline().add("moving_rms", "vibration", window=0.1, suffix="_rms")
 ```
+
+Type hints on the parameters are optional. If you add them, such as `window: float = 0.05`, values of
+another type are rejected when the step is added; Pydantic types such as `PositiveFloat` work too.
 
 `x` is one signal as a NumPy array. `sample_rate` is filled in if your function asks for it. Say what
 the function returns with the kind:

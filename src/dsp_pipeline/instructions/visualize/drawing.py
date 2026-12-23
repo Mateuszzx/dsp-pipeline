@@ -16,6 +16,7 @@ from matplotlib.ticker import LogLocator, NullFormatter
 
 from dsp_pipeline.data import DataInterface
 from dsp_pipeline.instructions._columnwise import SAMPLE_RATE_KEY, TIME_COLUMN, check_columns
+from dsp_pipeline.instructions.parameters import Count, Positive
 
 SURFACE = "#ffffff"
 INK = "#191919"
@@ -504,7 +505,7 @@ def draw_spectrogram(
     *,
     min_frequency: float | None = None,
     max_frequency: float | None = None,
-    dynamic_range: float = 60,
+    dynamic_range: Positive = 60,
 ) -> None:
     """
     Plot the short-time Fourier transform computed by ``stft``; darker is stronger.
@@ -529,7 +530,7 @@ def draw_scalogram(
     *,
     min_frequency: float | None = None,
     max_frequency: float | None = None,
-    dynamic_range: float = 40,
+    dynamic_range: Positive = 40,
 ) -> None:
     """
     Plot the wavelet transform computed by ``cwt``; darker is stronger.
@@ -599,7 +600,7 @@ def draw_histogram(
     data: DataInterface,
     cols: list[str] | None,
     *,
-    bins: int = 50,
+    bins: Count = 50,
 ) -> None:
     """
     Plot how often each value occurs, with the mean marked.

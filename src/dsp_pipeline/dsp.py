@@ -25,6 +25,7 @@ from scipy.signal import detrend as scipy_detrend
 
 from dsp_pipeline.instructions._columnwise import as_signal, check_rate
 from dsp_pipeline.instructions.frequency_analysis import FFT, Bode, Welch
+from dsp_pipeline.instructions.parameters import Window
 from dsp_pipeline.instructions.time_frequency_analysis import CWT, DWT, STFT
 from dsp_pipeline.instructions.time_operations import (
     Convolve,
@@ -119,7 +120,7 @@ def bode(
     y: ArrayLike,
     sample_rate: float,
     *,
-    window: str = "hann",
+    window: Window = "hann",
     nperseg: int = 256,
     noverlap: int | None = None,
 ) -> pl.DataFrame:

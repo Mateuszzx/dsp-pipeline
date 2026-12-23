@@ -13,6 +13,7 @@ import numpy as np
 import polars as pl
 
 from dsp_pipeline.data import DataInterface
+from dsp_pipeline.instructions.parameters import SAMPLE_RATE_OPTION, Parameters, parameters_of
 
 TIME_COLUMN = "time"
 SAMPLE_RATE_KEY = "sample_rate"
@@ -394,6 +395,16 @@ class ColumnAnalysis:
             If not implemented by the subclass.
         """
         raise NotImplementedError("Subclasses must implement the _analyze method.")
+
+    def accepted_parameters(self) -> Parameters:
+        """
+        Read the parameters from the calculation.
+
+        Returns
+        -------
+        Parameters
+        """
+        return parameters_of(self._analyze, skip=3) | SAMPLE_RATE_OPTION
 
     def execute(
         self,

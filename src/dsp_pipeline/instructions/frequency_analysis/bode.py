@@ -18,6 +18,15 @@ from dsp_pipeline.instructions._columnwise import (
     resolve_sample_rate,
 )
 from dsp_pipeline.instructions.frequency_analysis.frequency import FrequencyOperation
+from dsp_pipeline.instructions.parameters import (
+    SAMPLE_RATE_OPTION,
+    Count,
+    CountOrZero,
+    Parameters,
+    Window,
+    check_segments,
+    parameters_of,
+)
 
 
 @register_instruction
@@ -41,6 +50,17 @@ class Bode(FrequencyOperation):
     """
 
     instruction_name = "bode"
+    check_combination = staticmethod(check_segments)
+
+    def accepted_parameters(self) -> Parameters:
+        """
+        Read the parameters from the calculation.
+
+        Returns
+        -------
+        Parameters
+        """
+        return parameters_of(self._response, skip=3) | SAMPLE_RATE_OPTION
 
     def execute(
         self,
@@ -89,9 +109,9 @@ class Bode(FrequencyOperation):
         y: np.ndarray,
         sample_rate: float,
         *,
-        window: str = "hann",
-        nperseg: int = 256,
-        noverlap: int | None = None,
+        window: Window = "hann",
+        nperseg: Count = 256,
+        noverlap: CountOrZero | None = None,
     ) -> pl.DataFrame:
         """
         Estimate the response of one output.

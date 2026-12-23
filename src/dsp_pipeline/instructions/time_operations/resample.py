@@ -8,6 +8,7 @@ import numpy as np
 from scipy import signal
 
 from dsp_pipeline.instructions import register_instruction
+from dsp_pipeline.instructions.parameters import Positive
 from dsp_pipeline.instructions.time_operations.time_series import RateChange
 
 
@@ -30,7 +31,7 @@ class Resample(RateChange):
         x: np.ndarray,
         sample_rate: float,
         *,
-        target_rate: float,
+        target_rate: Positive,
     ) -> tuple[np.ndarray, float]:
         """
         Process one column.

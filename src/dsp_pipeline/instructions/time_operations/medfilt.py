@@ -6,6 +6,7 @@ import numpy as np
 from scipy import signal
 
 from dsp_pipeline.instructions import register_instruction
+from dsp_pipeline.instructions.parameters import OddCount
 from dsp_pipeline.instructions.time_operations.time_series import ColumnTransform
 
 
@@ -26,7 +27,7 @@ class MedianFilter(ColumnTransform):
         self,
         x: np.ndarray,
         *,
-        kernel_size: int = 3,
+        kernel_size: OddCount = 3,
     ) -> np.ndarray:
         """
         Process one column.
