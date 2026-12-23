@@ -38,6 +38,7 @@ from dsp_pipeline.logger import LibraryLogger, collect_messages
 from dsp_pipeline.pipeline.missing_rows import restore_missing_rows
 from dsp_pipeline.pipeline.parallel import load_operations, operation_sources, ordered_map
 from dsp_pipeline.pipeline.pipeline import IPipeline
+from dsp_pipeline.pipeline.splitting import split_at_gaps
 
 log = LibraryLogger()
 tag = __name__
@@ -123,13 +124,15 @@ class _Step(_Section):
 
 
 class _Source(_Section):
-    """The ``data`` section, with the options of ``read_data``."""
+    """The ``data`` section, with the options of ``Pipeline.read``."""
 
     files: str
     sample_rate: Positive | None = None
     time_unit: TimeUnit = "s"
     time_column: str | None = None
     missing_values: list[float] | None = None
+    split_gaps: bool = False
+    min_samples: Annotated[int, Field(ge=1)] = 2
     columns: _Names | None = None
     metadata: dict[str, Any] | None = None
 
@@ -203,6 +206,8 @@ class _File:
 
     path: Path
     options: dict[str, Any]
+    min_samples: int | None = None
+    """Shortest part to keep when splitting the file at gaps. None to not split it."""
 
     @property
     def id(self) -> str:
@@ -233,12 +238,33 @@ class _File:
         except Exception as error:
             raise PipelineError(f"Cannot read '{self.path}': {error}") from error
 
+    def read_parts(self) -> list[DataInterface]:
+        """
+        Read the file, and split it if that was asked for.
+
+        Returns
+        -------
+        list[DataInterface]
+
+        Raises
+        ------
+        PipelineError
+            If the file cannot be read or split.
+        """
+        data = self.read()
+        if self.min_samples is None:
+            return [data]
+        try:
+            return split_at_gaps(data, self.min_samples)
+        except ValueError as error:
+            raise PipelineError(f"Cannot split '{self.path}': {error}") from error
+
 
 @dataclass(frozen=True)
 class _Report:
-    """Result of a worker process together with its log messages."""
+    """Results of a worker process together with its log messages."""
 
-    result: DataInterface | Failure
+    results: list[DataInterface | Failure]
     messages: list[tuple[int, str]]
 
 
@@ -252,7 +278,7 @@ class _Job:
     log_level: int | None
     """Level of messages to send back from another process. None in the main program."""
 
-    def __call__(self, item: DataInterface | _File | Failure) -> DataInterface | Failure | _Report:
+    def __call__(self, item: DataInterface | _File | Failure) -> _Report:
         """
         Process one item, and collect the log messages if this is another process.
 
@@ -262,15 +288,15 @@ class _Job:
 
         Returns
         -------
-        DataInterface | Failure | _Report
+        _Report
         """
         if self.log_level is None:
-            return self._process(item)
+            return _Report(self._process(item), [])
         with collect_messages(self.log_level) as messages:
-            result = self._process(item)
-        return _Report(result, messages)
+            results = self._process(item)
+        return _Report(results, messages)
 
-    def _process(self, item: DataInterface | _File | Failure) -> DataInterface | Failure:
+    def _process(self, item: DataInterface | _File | Failure) -> list[DataInterface | Failure]:
         """
         Process one item.
 
@@ -281,7 +307,8 @@ class _Job:
 
         Returns
         -------
-        DataInterface | Failure
+        list[DataInterface | Failure]
+            One, or one for each part if the file was split.
 
         Raises
         ------
@@ -289,21 +316,30 @@ class _Job:
             If an operation cannot be loaded, or the item fails and failures are not skipped.
         """
         if isinstance(item, Failure):
-            return item
+            return [item]
         try:
             load_operations(self.sources)
         except Exception as error:
             raise PipelineError(f"Cannot prepare a worker process: {error}") from error
         pipeline = Pipeline()
         pipeline.instruction_set = self.steps
+        path = item.path if isinstance(item, _File) else None
         try:
             # Reading here instead of in the main program makes reading parallel as well.
-            return pipeline.process(item.read() if isinstance(item, _File) else item)
+            parts = item.read_parts() if isinstance(item, _File) else [item]
         except Exception as error:
             if self.on_error == "stop":
                 raise
-            path = item.path if isinstance(item, _File) else None
-            return Failure(item.id, path, str(error))
+            return [Failure(item.id, path, str(error))]
+        results: list[DataInterface | Failure] = []
+        for part in parts:
+            try:
+                results.append(pipeline.process(part))
+            except Exception as error:
+                if self.on_error == "stop":
+                    raise
+                results.append(Failure(part.id, path, str(error)))
+        return results
 
 
 def _check_steps(
@@ -360,7 +396,12 @@ def _check_steps(
 class _Files:
     """Data files that are read one at a time while iterating."""
 
-    def __init__(self, files: list[Path], options: dict[str, Any]) -> None:
+    def __init__(
+        self,
+        files: list[Path],
+        options: dict[str, Any],
+        min_samples: int | None = None,
+    ) -> None:
         """
         Remember what to read.
 
@@ -369,8 +410,10 @@ class _Files:
         files : list[Path]
         options : dict[str, Any]
             Keyword arguments for ``read_data``.
+        min_samples : int | None
+            Shortest part to keep when splitting files at gaps. None to not split them.
         """
-        self.files = [_File(path, options) for path in files]
+        self.files = [_File(path, options, min_samples) for path in files]
         self.sample_rate: float | None = options.get(SAMPLE_RATE_KEY)
 
     def __iter__(self) -> Iterator[DataInterface]:
@@ -381,7 +424,7 @@ class _Files:
         -------
         Iterator[DataInterface]
         """
-        return (file.read() for file in self.files)
+        return (part for file in self.files for part in file.read_parts())
 
 
 class Pipeline(IPipeline):
@@ -443,7 +486,14 @@ class Pipeline(IPipeline):
         )
         return self
 
-    def read(self, pattern: str | Path, **options: Any) -> Pipeline:
+    def read(
+        self,
+        pattern: str | Path,
+        *,
+        split_gaps: bool = False,
+        min_samples: int = 2,
+        **options: Any,
+    ) -> Pipeline:
         """
         Choose the files that ``run`` will process.
 
@@ -451,6 +501,10 @@ class Pipeline(IPipeline):
         ----------
         pattern : str | Path
             File or glob pattern such as ``data/*.csv``.
+        split_gaps : bool
+            Split each file at long gaps and process the parts separately, see ``split_at_gaps``.
+        min_samples : int
+            With ``split_gaps``, leave out parts with fewer rows.
         options : Any
             ``sample_rate``, ``time_column``, ``time_unit``, ``missing_values``, ``columns`` and
             ``metadata``, see ``read_data``.
@@ -460,7 +514,11 @@ class Pipeline(IPipeline):
         Pipeline
             The same pipeline, so that calls can be chained.
         """
-        self.data_generator = _Files(find_files(pattern), options)
+        self.data_generator = _Files(
+            find_files(pattern),
+            options,
+            min_samples if split_gaps else None,
+        )
         return self
 
     def run(
@@ -644,7 +702,7 @@ class Pipeline(IPipeline):
 
     @staticmethod
     def _collect(
-        results: Iterator[DataInterface | Failure | _Report],
+        reports: Iterator[_Report],
         failures: list[Failure],
     ) -> Iterator[DataInterface]:
         """
@@ -652,7 +710,7 @@ class Pipeline(IPipeline):
 
         Parameters
         ----------
-        results : Iterator[DataInterface | Failure | _Report]
+        reports : Iterator[_Report]
         failures : list[Failure]
             Failures are added to this list.
 
@@ -667,17 +725,16 @@ class Pipeline(IPipeline):
         """
         done = 0
         try:
-            for result in results:
-                if isinstance(result, _Report):
-                    log.repeat(result.messages)
-                    result = result.result
-                if isinstance(result, Failure):
-                    failures.append(result)
-                    log.warning(tag, f"Skipped '{result.id}': {result.error}")
-                else:
-                    done += 1
-                    log.info(tag, f"Processed '{result.id}'")
-                    yield result
+            for report in reports:
+                log.repeat(report.messages)
+                for result in report.results:
+                    if isinstance(result, Failure):
+                        failures.append(result)
+                        log.warning(tag, f"Skipped '{result.id}': {result.error}")
+                    else:
+                        done += 1
+                        log.info(tag, f"Processed '{result.id}'")
+                        yield result
             log.info(tag, f"Finished: {done} processed, {len(failures)} failed")
         except BrokenProcessPool as error:
             raise PipelineError(
@@ -710,9 +767,10 @@ class Pipeline(IPipeline):
         fixed = [s.operation for s in writers if "{id}" not in str(s.parameters["path"])]
         seen: set[str] = set()
         for data in items:
-            if seen and fixed:
+            split = isinstance(data, _File) and data.min_samples is not None
+            if fixed and (seen or split):
                 raise PipelineError(
-                    f"{fixed} would write every file to the same path; add '{{id}}' to the path.",
+                    f"{fixed} would write every result to the same path; add '{{id}}' to the path.",
                 )
             if writers and data.id in seen:
                 raise PipelineError(f"Several files are called '{data.id}'; rename them.")

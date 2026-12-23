@@ -233,6 +233,17 @@ Whole rows that are missing are found by jumps in the `time` column. `Pipeline` 
   warning is logged, and `result.metadata["restored_rows"]` lists the new rows.
 - **More than that,** or times that do not fit the given sample rate, stop with an error.
 
+If a recording has long gaps but the parts between them are fine, process the parts separately:
+
+```python
+results = pipeline.read("logs/*.csv", split_gaps=True, min_samples=500).run()
+```
+
+The results are called `<file>_part1`, `<file>_part2` and so on; `result.metadata["first_row"]` tells
+where each part begins. Parts with fewer than `min_samples` rows are left out with a warning. Files
+are also split where the time jumps back. For data in memory, use
+`pipeline.process_many(split_at_gaps(data))`.
+
 ## Add your own algorithm
 
 Write a function and put `@algorithm()` above it. This works in any project; you do not need to

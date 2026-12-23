@@ -12,6 +12,8 @@ A pipeline can be described in a YAML file:
      # time_unit: ms              # if the "time" column is not in seconds
      # time_column: timestamp     # if it has another name than "time"
      # missing_values: [-999]     # numbers that mean "no value"
+     # split_gaps: true           # process the parts between long gaps separately
+     # min_samples: 500           # and leave out shorter parts
    instructions:
      - operation: iir_filter
        columns: x

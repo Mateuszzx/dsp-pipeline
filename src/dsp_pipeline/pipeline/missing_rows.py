@@ -72,7 +72,10 @@ def restore_missing_rows(data: DataInterface, rate: float | None, required: bool
             f"At most {MAX_GAP} rows in one gap and {MAX_SHARE:.0%} in total are restored"
         )
         if required:
-            raise ValueError(f"{problem}. Split the recording at the gaps.")
+            raise ValueError(
+                f"{problem}. Split the recording at the "
+                "gaps with split_at_gaps(data) or read(..., split_gaps=True).",
+            )
         return f"{problem}, so the data was left as it is."
 
     data.time_data, rows = _insert_rows(data.time_data, counts)

@@ -11,7 +11,14 @@ from ._singleton import SingletonABCMeta
 from .custom import algorithm, load_algorithms
 from .data import DataInterface
 from .files import read_data, save_results
-from .pipeline import Failure, Pipeline, PipelineError, describe_operation, list_operations
+from .pipeline import (
+    Failure,
+    Pipeline,
+    PipelineError,
+    describe_operation,
+    list_operations,
+    split_at_gaps,
+)
 
 __all__ = [
     "DataInterface",
@@ -27,4 +34,5 @@ __all__ = [
     "plots",
     "read_data",
     "save_results",
+    "split_at_gaps",
 ]

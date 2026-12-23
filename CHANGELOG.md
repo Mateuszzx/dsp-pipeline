@@ -9,6 +9,7 @@ number may need changes in your code; these are listed under "Check your code".
 
 - `time_column="timestamp"` for files whose time column has another name.
 - `missing_values=[-999]` for files that use a number for "no value".
+- `split_at_gaps(data)` and `read(..., split_gaps=True)` process the parts between long gaps separately.
 - Comment lines at the top of CSV files, and numbers with spaces around them, can be read.
 
 ### Fixed
