@@ -6,7 +6,7 @@ CSV and NPY files are supported. To read another format, register a reader for i
 .. code-block:: python
 
    import polars as pl
-   from dsp_pipeline.load.file_reader import IFileReader, register_reader
+   from dsp_pipeline.load import IFileReader, register_reader
 
    @register_reader
    class ParquetReader(IFileReader):

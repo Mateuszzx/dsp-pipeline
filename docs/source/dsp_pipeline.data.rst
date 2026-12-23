@@ -5,12 +5,8 @@ In this section, we provide an overview of the data representation used in the d
 framework. The data is structured in a way that allows for efficient manipulation of various
 types of data, including time-series data, frequency-domain data, and statistics summaries.
 
-On base of the following data interfaces, users should create their own data representation
-classes to suit their specific needs.
-
-
-Default available data interfaces
----------------------------------
+Data interface
+--------------
 
 .. automodule:: dsp_pipeline.data
    :members:

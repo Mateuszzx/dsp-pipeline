@@ -1,18 +1,16 @@
 """
-Submodule for data analysis data loading interfaces baseline.
+Reading of data files. New formats are added with ``register_reader``.
 """
 
 from __future__ import annotations
 
-from .file_reader import read_file
-from .loader import ILoader
-from .data_loader import IDataLoader
-from .instruction_loader import InstructionLoader
+from .file_reader import IFileReader, read_file, register_reader
 from .data import CSVFileReader, NPYFileReader
 
 __all__ = [
+    "CSVFileReader",
+    "IFileReader",
+    "NPYFileReader",
     "read_file",
-    "ILoader",
-    "IDataLoader",
-    "InstructionLoader",
+    "register_reader",
 ]

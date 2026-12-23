@@ -3,7 +3,6 @@ Tests for dsp_pipeline.data module.
 
 Tests cover:
 - DataInterface base class
-- CalibrationDataInterface subclass
 - Module exports via __init__.py
 """
 
@@ -11,7 +10,7 @@ import pytest
 import polars as pl
 from typing import Any
 
-from dsp_pipeline.data import DataInterface, CalibrationDataInterface
+from dsp_pipeline.data import DataInterface
 
 
 # --- Concrete implementation for testing abstract DataInterface ---
@@ -140,61 +139,6 @@ class TestDataInterface:
         interface.load_data()
 
 
-# --- Tests for CalibrationDataInterface ---
-class TestCalibrationDataInterface:
-    """Test suite for CalibrationDataInterface subclass."""
-
-    def test_init_sets_calibration_flag(self):
-        """Test that CalibrationDataInterface sets calibration_data=True."""
-        interface = CalibrationDataInterface(
-            id="calib_id",
-            metadata={"type": "calibration"},
-        )
-
-        assert interface.calibration_data is True
-        assert interface.id == "calib_id"
-        assert interface.metadata == {"type": "calibration"}
-
-    def test_calibration_interface_inherits_from_data_interface(self):
-        """Test that CalibrationDataInterface is a DataInterface."""
-        interface = CalibrationDataInterface(
-            id="calib_id",
-            metadata={},
-        )
-
-        assert isinstance(interface, DataInterface)
-
-    def test_calibration_interface_has_data_properties(self):
-        """Test that CalibrationDataInterface inherits all data properties."""
-        interface = CalibrationDataInterface(
-            id="calib_id",
-            metadata={},
-        )
-
-        # Should have all properties
-        assert hasattr(interface, 'time_data')
-        assert hasattr(interface, 'frequency_data')
-        assert hasattr(interface, 'time_frequency_data')
-        assert hasattr(interface, 'statistics_data')
-        assert hasattr(interface, 'metadata')
-
-    def test_calibration_interface_with_metadata_dict(self):
-        """Test CalibrationDataInterface with complex metadata."""
-        metadata = {
-            "sensor": "accelerometer",
-            "range": [0, 100],
-            "unit": "m/sÂ²",
-        }
-
-        interface = CalibrationDataInterface(
-            id="calib_001",
-            metadata=metadata,
-        )
-
-        assert interface.metadata["sensor"] == "accelerometer"
-        assert interface.metadata["range"] == [0, 100]
-
-
 # --- Tests for module __init__.py exports ---
 class TestDataModule:
     """Test suite for data module exports."""
@@ -204,14 +148,9 @@ class TestDataModule:
         from dsp_pipeline.data import DataInterface as DI
         assert DI is DataInterface
 
-    def test_module_exports_calibration_data_interface(self):
-        """Test that CalibrationDataInterface is exported from module."""
-        from dsp_pipeline.data import CalibrationDataInterface as CDI
-        assert CDI is CalibrationDataInterface
-
     def test_module_all_contains_correct_exports(self):
         """Test that __all__ contains the correct exports."""
         import dsp_pipeline.data as data_module
 
-        expected_exports = ["DataInterface", "CalibrationDataInterface"]
+        expected_exports = ["DataInterface"]
         assert data_module.__all__ == expected_exports

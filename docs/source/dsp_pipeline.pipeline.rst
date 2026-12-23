@@ -15,8 +15,8 @@ Pipeline Interface
    :undoc-members:
 
 
-Factory Classes
-----------------
+Ready-made Pipeline
+-------------------
 .. automodule:: dsp_pipeline.pipeline
    :members:
    :show-inheritance:

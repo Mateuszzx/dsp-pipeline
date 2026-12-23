@@ -498,8 +498,7 @@ class Pipeline(IPipeline):
         if isinstance(source, _Files):
             items, rate = source.files, source.sample_rate
         else:
-            # Data loaders written for IPipelineBuilder are supported as well.
-            items = source.load_data() if hasattr(source, "load_data") else source
+            items = source
         return self._start(items, workers, processes, on_error, rate)
 
     def process_many(
