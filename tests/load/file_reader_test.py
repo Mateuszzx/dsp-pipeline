@@ -23,7 +23,6 @@ from dsp_pipeline.load.file_reader import (
 
  # Concrete implementations for testing
 
-@register_reader
 class CSVReader(IFileReader):
     """Concrete CSV reader for testing."""
     suffix = ".csv"
@@ -36,7 +35,6 @@ class CSVReader(IFileReader):
         return pl.read_csv(file_path, **options)
 
 
-@register_reader
 class JSONReader(IFileReader):
     """Concrete JSON reader for testing."""
     suffix = ".json"
@@ -47,6 +45,13 @@ class JSONReader(IFileReader):
     def read(self, file_path, metadata=None, **options):
         """Read JSON file."""
         return pl.read_json(file_path, **options)
+
+
+@pytest.fixture(autouse=True)
+def readers_for_testing():
+    """Use the readers above, only for the tests in this file."""
+    register_reader(CSVReader)
+    register_reader(JSONReader)
 
 
 class TestRegisterReaderDecorator:

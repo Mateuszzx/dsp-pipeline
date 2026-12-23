@@ -221,6 +221,9 @@ def save_results(
             frame = getattr(data, f"{kind}_data")
             if frame is not None:
                 path = folder / f"{data.id}_{kind}.csv"
-                frame.write_csv(path)
+                # An interrupted run must not leave half a file that looks complete.
+                unfinished = path.with_name(f"{path.name}.tmp")
+                frame.write_csv(unfinished)
+                unfinished.replace(path)
                 written.append(path)
     return written

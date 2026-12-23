@@ -62,9 +62,16 @@ class NPYFileReader(IFileReader):
                 log.debug(tag, f"Metadata provided: {metadata}")
                 columns = metadata.get("columns", None)
                 if columns is None or not columns:
-                    error_msg = "Column names not provided in metadata options"
+                    error_msg = "Column names not provided: NPY files need columns=[...]"
                     log.error(tag, error_msg)
                     raise ValueError(error_msg)
+
+            found = data.shape[1] if data.ndim == 2 else 1
+            if data.ndim not in (1, 2) or found != len(columns):
+                raise ValueError(
+                    f"The array has shape {data.shape}, which does not fit the {len(columns)} "
+                    f"column names {list(columns)}. It needs one row per sample.",
+                )
 
             df = pl.DataFrame(
                 {col: data[:, i] if data.ndim > 1 else data for i, col in enumerate(columns)},

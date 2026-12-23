@@ -25,6 +25,9 @@ class CWT(ColumnAnalysis, TimeFrequencyOperation):
     The result has one row per sample and frequency, so it is n_frequencies times longer than the
     signal; decimate long signals first.
 
+    The values are not scaled to the amplitude of the signal, and grow towards low frequencies. Use
+    them to see when a frequency occurs, not to compare how strong two frequencies are.
+
     Parameters
     ----------
     wavelet : str, optional

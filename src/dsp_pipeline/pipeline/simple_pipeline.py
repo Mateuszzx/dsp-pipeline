@@ -704,7 +704,9 @@ class Pipeline(IPipeline):
             If a step fails; the message names the step and the data.
         """
         if isinstance(data, (str, Path)):
-            data = read_data(data)
+            if not Path(data).is_file():
+                raise FileNotFoundError(f"Data file '{data}' does not exist.")
+            data = _File(Path(data), {}).read()
         result = to_data(data, sample_rate, time_unit)
         name = result.id
         rate = result.metadata.get(SAMPLE_RATE_KEY)

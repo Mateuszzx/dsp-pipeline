@@ -192,7 +192,8 @@ before any file is read. The functions in `dsp` make the same checks and raise `
 
 ## Your data
 
-- CSV files with a header row work as they are. For NPY files and CSV files without a header, pass
+- CSV files with a header row work as they are, also with semicolons or tabs between the columns and
+  decimal commas. For NPY files and CSV files without a header, pass
   `columns=[...]` to `read()` or `read_data()`.
 - The sample rate is taken from a `time` column, which holds seconds or dates with times. For other
   units, pass `time_unit="ms"` (or `"us"`, `"ns"`). Without such a column, pass `sample_rate=` in Hz.

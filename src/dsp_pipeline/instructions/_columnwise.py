@@ -76,8 +76,12 @@ def as_signal(x: Any, name: str = "Signal") -> np.ndarray:
         raise ValueError(f"{name} must be one-dimensional, got shape {values.shape}.")
     if values.size == 0:
         raise ValueError(f"{name} is empty.")
-    if not np.isfinite(values).all():
-        raise ValueError(f"{name} contains null, NaN or infinite values.")
+    bad = np.flatnonzero(~np.isfinite(values))
+    if bad.size:
+        raise ValueError(
+            f"{name} contains null, NaN or infinite values: {bad.size} of {values.size}, "
+            f"the first at row {bad[0]}.",
+        )
     return values
 
 
@@ -124,7 +128,11 @@ def column_values(data: DataInterface, col: str) -> np.ndarray:
     """
     series = data.time_data[col]
     if not series.dtype.is_numeric():
-        raise ValueError(f"Column '{col}' is not numeric (dtype {series.dtype}).")
+        example = ""
+        if series.dtype == pl.String:
+            text = series.filter(series.cast(pl.Float64, strict=False).is_null()).drop_nulls()
+            example = f"; it contains {text[0]!r}" if len(text) else ""
+        raise ValueError(f"Column '{col}' is not numeric (dtype {series.dtype}){example}.")
     return as_signal(series.cast(pl.Float64).to_numpy(), f"Column '{col}'")
 
 
@@ -311,7 +319,7 @@ def _rate_from_time(data: DataInterface) -> float:
     if TIME_COLUMN not in data.time_data.columns:
         raise ValueError(
             f"Unknown sample rate: set '{SAMPLE_RATE_KEY}' in Hz, or provide a '{TIME_COLUMN}' "
-            "column.",
+            f"column; available: {data.time_data.columns}.",
         )
     time = as_signal(time_in_seconds(data), f"Column '{TIME_COLUMN}'")
     if time.size < 2:

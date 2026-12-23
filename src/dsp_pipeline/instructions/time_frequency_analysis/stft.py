@@ -22,7 +22,8 @@ class STFT(ColumnAnalysis, TimeFrequencyOperation):
     """
     Compute the magnitude of the short-time Fourier transform as ``<column>_stft``.
 
-    The result has one row per time and frequency.
+    The result has one row per time and frequency. A steady sine of amplitude A gives A / 2,
+    half of what ``fft`` gives.
 
     Parameters
     ----------
