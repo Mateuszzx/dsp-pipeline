@@ -1,6 +1,9 @@
 """
 Plots of signals and analysis results, for scripts and notebooks.
 
+These are plain functions around ``instructions.visualize``, which contains the drawing code and the
+``plot_...`` steps for pipelines, like ``dsp`` is for the calculations.
+
 Every function returns a Matplotlib figure. Pass ``path`` to save it, or call
 ``matplotlib.pyplot.show()`` to open it. The options of each plot are described in
 ``describe_operation("plot_signal")`` and so on.

@@ -294,6 +294,10 @@ Without it, only warnings and errors are shown and no files are written. `dsp-pi
 the logger for you; add `--verbose` for the details. Messages from worker processes
 are included, and appear when their file is finished.
 
+## Versions
+
+[CHANGELOG.md](CHANGELOG.md) lists what changed, and what to check in your code when you update.
+
 ## Develop
 
 ```bash

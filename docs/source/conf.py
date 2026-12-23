@@ -1,6 +1,7 @@
 # Configuration file for the Sphinx documentation builder.
 import os
 import sys
+from importlib import metadata
 sys.path.insert(0, os.path.abspath('../../src'))
 # For the full list of built-in configuration values, see the documentation:
 # https://www.sphinx-doc.org/en/master/usage/configuration.html
@@ -11,7 +12,7 @@ sys.path.insert(0, os.path.abspath('../../src'))
 project = 'dsp-pipeline'
 copyright = '2026, Mateusz Wójcik'
 author = 'Mateusz Wójcik'
-release = '0.2.0'
+release = metadata.version('dsp_pipeline')
 
 # -- General configuration ---------------------------------------------------
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#general-configuration

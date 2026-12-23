@@ -1,5 +1,7 @@
 """Tests of plots, and of streaming and parallel processing."""
 
+import inspect
+
 import matplotlib
 
 matplotlib.use("Agg")
@@ -15,6 +17,7 @@ from dsp_pipeline.instructions import frequency_analysis, time_frequency_analysi
 from dsp_pipeline.instructions._columnwise import merge_results
 from dsp_pipeline.instructions.export import BasicExporter
 from dsp_pipeline.instructions.instruction import INSTRUCTION_REGISTER
+from dsp_pipeline.instructions.visualize import drawing
 from dsp_pipeline.instructions.visualize.drawing import reduce_points
 
 T = np.arange(2000) / 1000
@@ -163,3 +166,15 @@ def test_files_are_not_overwritten(tmp_path):
     pipeline.data_generator = items(2)
     pipeline.run()
     assert (tmp_path / "d0.csv").exists() and (tmp_path / "d1.csv").exists()
+
+
+@pytest.mark.parametrize("name", plots.__all__)
+def test_functions_have_the_options_of_the_pipeline_steps(name):
+    def options(function):
+        parameters = inspect.signature(function).parameters.values()
+        return {p.name: p.default for p in parameters if p.kind is p.KEYWORD_ONLY}
+
+    own = options(getattr(plots, name))
+    for extra in ("title", "path", "sample_rate"):
+        own.pop(extra, None)
+    assert own == options(getattr(drawing, f"draw_{name}"))
