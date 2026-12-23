@@ -11,10 +11,11 @@ from ._singleton import SingletonABCMeta
 from .custom import algorithm, load_algorithms
 from .data import DataInterface
 from .files import read_data, save_results
-from .pipeline import Pipeline, PipelineError, describe_operation, list_operations
+from .pipeline import Failure, Pipeline, PipelineError, describe_operation, list_operations
 
 __all__ = [
     "DataInterface",
+    "Failure",
     "Pipeline",
     "PipelineError",
     "SingletonABCMeta",

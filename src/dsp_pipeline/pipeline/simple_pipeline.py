@@ -6,11 +6,12 @@ from __future__ import annotations
 
 import difflib
 import inspect
+import time
 from collections.abc import Iterable, Iterator
 from concurrent.futures.process import BrokenProcessPool
 from dataclasses import dataclass, replace
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import yaml
 
@@ -28,9 +29,14 @@ from dsp_pipeline.instructions.instruction import (
     InstructionType,
     execute_instruction,
 )
+from dsp_pipeline.logger import LibraryLogger
 from dsp_pipeline.pipeline.parallel import load_operations, operation_sources, ordered_map
 from dsp_pipeline.pipeline.pipeline import IPipeline
 
+log = LibraryLogger()
+tag = __name__
+
+OnError = Literal["stop", "skip"]
 _WRITERS = (InstructionType.VISUALIZATION, InstructionType.EXPORT)
 
 
@@ -113,6 +119,18 @@ def _check_keys(section: Any, allowed: set[str], where: str) -> None:
 
 
 @dataclass(frozen=True)
+class Failure:
+    """An item that could not be processed."""
+
+    id: str
+    """Name of the data."""
+    path: Path | None
+    """File it came from, or None for data in memory."""
+    error: str
+    """What went wrong."""
+
+
+@dataclass(frozen=True)
 class _File:
     """A data file that has not been read yet."""
 
@@ -137,8 +155,16 @@ class _File:
         Returns
         -------
         DataInterface
+
+        Raises
+        ------
+        PipelineError
+            If the file cannot be read; the message names the file.
         """
-        return read_data(self.path, **self.options)
+        try:
+            return read_data(self.path, **self.options)
+        except Exception as error:
+            raise PipelineError(f"Cannot read '{self.path}': {error}") from error
 
 
 @dataclass(frozen=True)
@@ -147,32 +173,42 @@ class _Job:
 
     steps: list[Instruction]
     sources: dict[str, tuple[str, str | None]]
+    on_error: OnError
 
-    def __call__(self, item: DataInterface | _File) -> DataInterface:
+    def __call__(self, item: DataInterface | _File | Failure) -> DataInterface | Failure:
         """
         Process one item.
 
         Parameters
         ----------
-        item : DataInterface | _File
+        item : DataInterface | _File | Failure
+            Items that already failed are passed on.
 
         Returns
         -------
-        DataInterface
+        DataInterface | Failure
 
         Raises
         ------
         PipelineError
-            If an operation cannot be loaded or a step fails.
+            If an operation cannot be loaded, or the item fails and failures are not skipped.
         """
+        if isinstance(item, Failure):
+            return item
         try:
             load_operations(self.sources)
         except Exception as error:
             raise PipelineError(f"Cannot prepare a worker process: {error}") from error
         pipeline = Pipeline()
         pipeline.instruction_set = self.steps
-        # Reading here instead of in the main program makes reading parallel as well.
-        return pipeline.process(item.read() if isinstance(item, _File) else item)
+        try:
+            # Reading here instead of in the main program makes reading parallel as well.
+            return pipeline.process(item.read() if isinstance(item, _File) else item)
+        except Exception as error:
+            if self.on_error == "stop":
+                raise
+            path = item.path if isinstance(item, _File) else None
+            return Failure(item.id, path, str(error))
 
 
 class _Files:
@@ -216,6 +252,8 @@ class Pipeline(IPipeline):
         """Create a pipeline without data or operations."""
         super().__init__()
         self.instruction_set: list[Instruction] = []
+        self.failures: list[Failure] = []
+        """Items skipped in the latest run with ``on_error="skip"``."""
 
     def add(self, operation: str, /, *columns: str, **params: Any) -> Pipeline:
         """
@@ -268,7 +306,12 @@ class Pipeline(IPipeline):
         self.data_generator = _Files(find_files(pattern), options)
         return self
 
-    def run(self, workers: int = 1, processes: bool = False) -> list[DataInterface]:
+    def run(
+        self,
+        workers: int = 1,
+        processes: bool = False,
+        on_error: OnError = "stop",
+    ) -> list[DataInterface]:
         """
         Process all data chosen with ``read`` or the configuration file.
 
@@ -280,15 +323,23 @@ class Pipeline(IPipeline):
             Number of files to process at the same time.
         processes : bool
             Use processes instead of threads, see ``stream``.
+        on_error : str
+            "stop" raises an error at the first item that fails. "skip" continues with the others
+            and lists the failed ones in ``failures``.
 
         Returns
         -------
         list[DataInterface]
-            One result per file.
+            One result per file, without the skipped ones.
         """
-        return list(self.stream(workers, processes))
+        return list(self.stream(workers, processes, on_error))
 
-    def stream(self, workers: int = 1, processes: bool = False) -> Iterator[DataInterface]:
+    def stream(
+        self,
+        workers: int = 1,
+        processes: bool = False,
+        on_error: OnError = "stop",
+    ) -> Iterator[DataInterface]:
         """
         Process the data like ``run``, but give the results one by one to save memory.
 
@@ -300,11 +351,14 @@ class Pipeline(IPipeline):
             Use processes instead of threads. Threads start at once and suit filters and ``fft``.
             Processes also speed up ``welch``, ``medfilt``, plots and your own Python code, but
             take a moment to start. Scripts that use them need ``if __name__ == "__main__":``.
+        on_error : str
+            "stop" raises an error at the first item that fails. "skip" continues with the others
+            and lists the failed ones in ``failures``.
 
         Returns
         -------
         Iterator[DataInterface]
-            Results in the order of the files.
+            Results in the order of the files, without the skipped ones.
 
         Raises
         ------
@@ -320,7 +374,7 @@ class Pipeline(IPipeline):
         else:
             # Data loaders written for IPipelineBuilder are supported as well.
             items = source.load_data() if hasattr(source, "load_data") else source
-        return self._start(items, workers, processes)
+        return self._start(items, workers, processes, on_error)
 
     def process_many(
         self,
@@ -329,6 +383,7 @@ class Pipeline(IPipeline):
         time_unit: TimeUnit = "s",
         workers: int = 1,
         processes: bool = False,
+        on_error: OnError = "stop",
     ) -> list[DataInterface]:
         """
         Process several signals that are already in memory.
@@ -345,40 +400,52 @@ class Pipeline(IPipeline):
             Number of items to process at the same time.
         processes : bool
             Use processes instead of threads, see ``stream``.
+        on_error : str
+            "stop" raises an error at the first item that fails. "skip" continues with the others
+            and lists the failed ones in ``failures``.
 
         Returns
         -------
         list[DataInterface]
-            Results in the order of the items.
+            Results in the order of the items, without the skipped ones.
         """
 
-        def convert() -> Iterator[DataInterface | _File]:
+        def convert() -> Iterator[DataInterface | _File | Failure]:
             """Wrap the items one at a time."""
             for number, item in enumerate(items, start=1):
                 if isinstance(item, (str, Path)):
                     yield _File(Path(item), {"sample_rate": sample_rate, "time_unit": time_unit})
                     continue
-                data = to_data(item, sample_rate, time_unit)
+                try:
+                    data = to_data(item, sample_rate, time_unit)
+                except Exception as error:
+                    if on_error == "stop":
+                        raise
+                    name = item.id if isinstance(item, DataInterface) else f"data_{number}"
+                    yield Failure(name, None, str(error))
+                    continue
                 if not isinstance(item, DataInterface):
                     data.id = f"data_{number}"
                 yield data
 
-        return list(self._start(convert(), workers, processes))
+        return list(self._start(convert(), workers, processes, on_error))
 
     def _start(
         self,
-        items: Iterable[DataInterface | _File],
+        items: Iterable[DataInterface | _File | Failure],
         workers: int,
         processes: bool,
+        on_error: OnError,
     ) -> Iterator[DataInterface]:
         """
         Check the arguments right away, and process the items while iterating.
 
         Parameters
         ----------
-        items : Iterable[DataInterface | _File]
+        items : Iterable[DataInterface | _File | Failure]
         workers : int
         processes : bool
+        on_error : str
 
         Returns
         -------
@@ -387,29 +454,37 @@ class Pipeline(IPipeline):
         Raises
         ------
         PipelineError
-            If there are no workers.
+            If there are no workers or ``on_error`` is unknown.
         """
         if workers < 1:
             raise PipelineError(f"At least one worker is needed, got {workers}.")
+        if on_error not in ("stop", "skip"):
+            raise PipelineError(f"on_error must be 'stop' or 'skip', got '{on_error}'.")
         steps = list(self.instruction_set)
         parallel = workers > 1
         sources = operation_sources({s.operation for s in steps}) if parallel and processes else {}
-        job = _Job(steps, sources)
+        job = _Job(steps, sources, on_error)
         items = self._check_paths(items)
-        return (
-            self._guard(ordered_map(job, items, workers, processes))
-            if parallel
-            else map(job, items)
-        )
+        results = ordered_map(job, items, workers, processes) if parallel else map(job, items)
+        # A new list for each run, so that an unfinished earlier stream cannot add to it.
+        self.failures = []
+        kind = "process" if processes and parallel else "thread"
+        log.debug(tag, f"Starting {len(steps)} steps with {workers} {kind} worker(s)")
+        return self._collect(results, self.failures)
 
     @staticmethod
-    def _guard(results: Iterator[DataInterface]) -> Iterator[DataInterface]:
+    def _collect(
+        results: Iterator[DataInterface | Failure],
+        failures: list[Failure],
+    ) -> Iterator[DataInterface]:
         """
-        Pass results through and explain why worker processes may have died.
+        Separate results from failures, and explain why worker processes may have died.
 
         Parameters
         ----------
-        results : Iterator[DataInterface]
+        results : Iterator[DataInterface | Failure]
+        failures : list[Failure]
+            Failures are added to this list.
 
         Returns
         -------
@@ -420,8 +495,17 @@ class Pipeline(IPipeline):
         PipelineError
             If a worker process stopped unexpectedly.
         """
+        done = 0
         try:
-            yield from results
+            for result in results:
+                if isinstance(result, Failure):
+                    failures.append(result)
+                    log.warning(tag, f"Skipped '{result.id}': {result.error}")
+                else:
+                    done += 1
+                    log.info(tag, f"Processed '{result.id}'")
+                    yield result
+            log.info(tag, f"Finished: {done} processed, {len(failures)} failed")
         except BrokenProcessPool as error:
             raise PipelineError(
                 "A worker process stopped unexpectedly. In a script, put the code that runs the "
@@ -431,18 +515,18 @@ class Pipeline(IPipeline):
 
     def _check_paths(
         self,
-        items: Iterable[DataInterface | _File],
-    ) -> Iterator[DataInterface | _File]:
+        items: Iterable[DataInterface | _File | Failure],
+    ) -> Iterator[DataInterface | _File | Failure]:
         """
         Pass data through, but stop before a second item overwrites the files of the first.
 
         Parameters
         ----------
-        items : Iterable[DataInterface | _File]
+        items : Iterable[DataInterface | _File | Failure]
 
         Returns
         -------
-        Iterator[DataInterface | _File]
+        Iterator[DataInterface | _File | Failure]
 
         Raises
         ------
@@ -503,6 +587,7 @@ class Pipeline(IPipeline):
 
         for number, step in enumerate(self.instruction_set, start=1):
             where = f"Step {number} ({step.operation}) failed for '{name}'"
+            started = time.perf_counter()
             try:
                 if step.type is InstructionType.TIMESERIES_OPERATION:
                     self._check_columns(result, step.columns)
@@ -514,6 +599,8 @@ class Pipeline(IPipeline):
                 raise PipelineError(f"{where}: {error}") from error
             if not isinstance(result, DataInterface):
                 raise PipelineError(f"{where}: the operation did not return any data.")
+            duration = (time.perf_counter() - started) * 1000
+            log.debug(tag, f"Step {number} ({step.operation}) on '{name}' took {duration:.1f} ms")
         return result
 
     @staticmethod

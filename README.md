@@ -103,6 +103,20 @@ for result in pipeline.read("recordings/*.csv").stream(workers=4):
 
 On the command line: `dsp-pipeline run pipeline.yaml --workers 4 --processes`.
 
+### Skip bad files
+
+By default the first file that fails stops the run. To continue with the others:
+
+```python
+results = pipeline.read("recordings/*.csv").run(on_error="skip")
+for failure in pipeline.failures:
+    print(failure.id, failure.error)
+```
+
+On the command line, add `--skip-errors`. The failed files are listed in `failures.csv` in the
+output folder and in the log, and the exit code is 1 if there are any. Mistakes in the setup, such as writing all
+files to the same path, still stop the run.
+
 ## Plot the results
 
 ```python
@@ -219,8 +233,20 @@ See [examples/my_algorithms.py](examples/my_algorithms.py) and
 
 ## Log files
 
-Only warnings and errors are shown by default. For full logs on the console and in `logs/`, create
-`dsp_pipeline.logger.Logger()` at the start of your program.
+The package logs through `dsp_pipeline.logger`. In your own program, create the logger once at the
+start to get colored messages on the console and a file in `logs/`:
+
+```python
+import logging
+from dsp_pipeline.logger import Logger
+
+log = Logger(logging.INFO)   # logging.DEBUG also shows every step with its duration
+log.info("my_program", "Starting")
+```
+
+Without it, only warnings and errors are shown and no files are written. `dsp-pipeline run` creates
+the logger for you; add `--verbose` for the details. Steps that run in worker processes are not
+logged one by one, but finished and skipped files are.
 
 ## Develop
 

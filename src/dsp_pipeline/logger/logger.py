@@ -4,6 +4,7 @@ This module contains the Logger class for logging messages.
 
 from __future__ import annotations
 
+import copy
 import logging
 import time
 from abc import abstractmethod
@@ -42,6 +43,8 @@ class ColorFormatter(logging.Formatter):
             The log record to be formatted.
 
         """
+        # Other handlers get the same record, so only a copy may be colored.
+        record = copy.copy(record)
         levelname = record.levelname
         color = COLORS.get(levelname, "")
         record.levelname = f"{color}{levelname}{RESET}"
