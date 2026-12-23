@@ -24,6 +24,10 @@ partition "Process each file, several at once with workers" {
     while (Another file?) is (yes)
         :Read the file;
         :Check that its sample rate fits the time column;
+        :Restore a few missing rows and log a warning;
+        note right
+            Many missing rows are an error.
+        end note
         :Check all steps against its columns,
         length and sample rate;
         while (Another step?) is (yes)

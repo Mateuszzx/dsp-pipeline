@@ -222,7 +222,13 @@ Pipeline().add("fill_gaps", "vibration", method="linear", max_gap=10).add("fft",
 | `"zero"` | zeros |
 
 A gap longer than `max_gap` samples stops with an error. `result.metadata["filled_samples"]` tells how
-many values were filled. This is for empty values in existing rows; missing rows are not added.
+many values were filled, and a warning is logged.
+
+Whole rows that are missing are found by jumps in the `time` column. `Pipeline` handles them itself:
+
+- **A few** (at most 10 in one gap and 5 % in total, or a single row) are restored by interpolation. A
+  warning is logged, and `result.metadata["restored_rows"]` lists the new rows.
+- **More than that,** or times that do not fit the given sample rate, stop with an error.
 
 ## Add your own algorithm
 
@@ -285,8 +291,8 @@ log.info("my_program", "Starting")
 ```
 
 Without it, only warnings and errors are shown and no files are written. `dsp-pipeline run` creates
-the logger for you; add `--verbose` for the details. Steps that run in worker processes are not
-logged one by one, but finished and skipped files are.
+the logger for you; add `--verbose` for the details. Messages from worker processes
+are included, and appear when their file is finished.
 
 ## Develop
 

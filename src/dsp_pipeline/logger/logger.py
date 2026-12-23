@@ -8,6 +8,8 @@ import copy
 import logging
 import time
 from abc import abstractmethod
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
 from dsp_pipeline._singleton import SingletonABCMeta, SingletonMeta
@@ -313,3 +315,73 @@ class LibraryLogger:
         message : str
         """
         self._logger.critical(f"[{tag}] {message}")
+
+    @property
+    def level(self) -> int:
+        """
+        Lowest level of messages that are shown.
+
+        Returns
+        -------
+        int
+        """
+        return self._logger.getEffectiveLevel()
+
+    def repeat(self, messages: list[tuple[int, str]]) -> None:
+        """
+        Forward messages that were collected in another process.
+
+        Parameters
+        ----------
+        messages : list[tuple[int, str]]
+            Level and text, from ``collect_messages``.
+        """
+        for level, message in messages:
+            self._logger.log(level, "%s", message)
+
+
+class _Collector(logging.Handler):
+    """Handler that keeps messages in a list."""
+
+    def __init__(self) -> None:
+        """Start with an empty list."""
+        super().__init__()
+        self.messages: list[tuple[int, str]] = []
+
+    def emit(self, record: logging.LogRecord) -> None:
+        """
+        Keep a message.
+
+        Parameters
+        ----------
+        record : logging.LogRecord
+        """
+        self.messages.append((record.levelno, record.getMessage()))
+
+
+@contextmanager
+def collect_messages(level: int) -> Iterator[list[tuple[int, str]]]:
+    """
+    Collect messages instead of showing them, for worker processes that have no log file.
+
+    Parameters
+    ----------
+    level : int
+        Lowest level to collect.
+
+    Returns
+    -------
+    Iterator[list[tuple[int, str]]]
+        Level and text of each message.
+    """
+    logger = logging.getLogger(__name__)
+    collector = _Collector()
+    before = (logger.handlers, logger.propagate, logger.level)
+    handlers: list[logging.Handler] = [collector]
+    logger.handlers, logger.propagate = handlers, False
+    logger.setLevel(level)
+    try:
+        yield collector.messages
+    finally:
+        logger.handlers, logger.propagate = before[:2]
+        logger.setLevel(before[2])

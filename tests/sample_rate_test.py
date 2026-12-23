@@ -89,7 +89,8 @@ def test_irregular_times_with_a_fitting_rate_are_accepted():
     coarse = np.floor(np.arange(1000) / 100)  # 100 Hz, but times in whole seconds
     missing = np.where(T == 0.5, np.nan, T)
     assert used_rate({"time": jitter, "x": X}, sample_rate=1000) == 1000
-    assert used_rate({"time": gap, "x": X}, sample_rate=1000) == 1000
+    with pytest.raises(PipelineError, match="rows .* are missing"):
+        used_rate({"time": gap, "x": X}, sample_rate=1000)
     assert used_rate({"time": coarse, "x": X}, sample_rate=100.0) == 100
     assert used_rate({"time": missing, "x": X}, sample_rate=1000) == 1000
     with pytest.raises(PipelineError, match="not uniformly.*set 'sample_rate'"):

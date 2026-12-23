@@ -34,7 +34,8 @@ from dsp_pipeline.instructions.instruction import (
 )
 from dsp_pipeline.instructions.parameters import Positive, check_parameters, with_defaults
 from dsp_pipeline.instructions.planning import SignalInfo
-from dsp_pipeline.logger import LibraryLogger
+from dsp_pipeline.logger import LibraryLogger, collect_messages
+from dsp_pipeline.pipeline.missing_rows import restore_missing_rows
 from dsp_pipeline.pipeline.parallel import load_operations, operation_sources, ordered_map
 from dsp_pipeline.pipeline.pipeline import IPipeline
 
@@ -232,14 +233,42 @@ class _File:
 
 
 @dataclass(frozen=True)
+class _Report:
+    """Result of a worker process together with its log messages."""
+
+    result: DataInterface | Failure
+    messages: list[tuple[int, str]]
+
+
+@dataclass(frozen=True)
 class _Job:
     """Everything a worker needs to process one item; can be sent to another process."""
 
     steps: list[Instruction]
     sources: dict[str, tuple[str, str | None]]
     on_error: OnError
+    log_level: int | None
+    """Level of messages to send back from another process. None in the main program."""
 
-    def __call__(self, item: DataInterface | _File | Failure) -> DataInterface | Failure:
+    def __call__(self, item: DataInterface | _File | Failure) -> DataInterface | Failure | _Report:
+        """
+        Process one item, and collect the log messages if this is another process.
+
+        Parameters
+        ----------
+        item : DataInterface | _File | Failure
+
+        Returns
+        -------
+        DataInterface | Failure | _Report
+        """
+        if self.log_level is None:
+            return self._process(item)
+        with collect_messages(self.log_level) as messages:
+            result = self._process(item)
+        return _Report(result, messages)
+
+    def _process(self, item: DataInterface | _File | Failure) -> DataInterface | Failure:
         """
         Process one item.
 
@@ -592,7 +621,7 @@ class Pipeline(IPipeline):
         _check_steps(steps, rate=rate)
         parallel = workers > 1
         sources = operation_sources({s.operation for s in steps}) if parallel and processes else {}
-        job = _Job(steps, sources, on_error)
+        job = _Job(steps, sources, on_error, log.level if parallel and processes else None)
         items = self._check_paths(items)
         results = ordered_map(job, items, workers, processes) if parallel else map(job, items)
         # A new list for each run, so that an unfinished earlier stream cannot add to it.
@@ -603,7 +632,7 @@ class Pipeline(IPipeline):
 
     @staticmethod
     def _collect(
-        results: Iterator[DataInterface | Failure],
+        results: Iterator[DataInterface | Failure | _Report],
         failures: list[Failure],
     ) -> Iterator[DataInterface]:
         """
@@ -611,7 +640,7 @@ class Pipeline(IPipeline):
 
         Parameters
         ----------
-        results : Iterator[DataInterface | Failure]
+        results : Iterator[DataInterface | Failure | _Report]
         failures : list[Failure]
             Failures are added to this list.
 
@@ -627,6 +656,9 @@ class Pipeline(IPipeline):
         done = 0
         try:
             for result in results:
+                if isinstance(result, _Report):
+                    log.repeat(result.messages)
+                    result = result.result
                 if isinstance(result, Failure):
                     failures.append(result)
                     log.warning(tag, f"Skipped '{result.id}': {result.error}")
@@ -716,7 +748,19 @@ class Pipeline(IPipeline):
             except (TypeError, ValueError) as error:
                 raise PipelineError(f"Cannot use '{name}': {error}") from error
 
-        _check_steps(self.instruction_set, result, rate)
+        steps = self.instruction_set
+        needed = rate is not None or any(
+            step.operation in INSTRUCTION_REGISTER
+            and getattr(INSTRUCTION_REGISTER[step.operation], "needs_sample_rate", False)
+            for step in steps
+        )
+        try:
+            found = restore_missing_rows(result, rate, needed)
+        except ValueError as error:
+            raise PipelineError(f"Cannot use '{name}': {error}") from error
+        if found:
+            log.warning(tag, f"'{name}': {found}")
+        _check_steps(steps, result, rate)
 
         for number, step in enumerate(self.instruction_set, start=1):
             where = f"Step {number} ({step.operation}) failed for '{name}'"

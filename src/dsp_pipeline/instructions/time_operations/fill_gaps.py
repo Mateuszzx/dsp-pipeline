@@ -11,6 +11,10 @@ from dsp_pipeline.instructions import register_instruction
 from dsp_pipeline.instructions._columnwise import check_columns, column_values
 from dsp_pipeline.instructions.parameters import Count
 from dsp_pipeline.instructions.time_operations.time_series import ColumnTransform
+from dsp_pipeline.logger import LibraryLogger
+
+log = LibraryLogger()
+tag = __name__
 
 
 @register_instruction
@@ -18,8 +22,8 @@ class FillGaps(ColumnTransform):
     """
     Replace missing samples (null, NaN or infinite values), which other operations reject.
 
-    Filled values are estimates. How many there are in each column is stored in
-    ``metadata["filled_samples"]``.
+    Filled values are estimates, so a warning is logged. How many there are in each column is stored
+    in ``metadata["filled_samples"]``.
 
     Parameters
     ----------
@@ -63,6 +67,10 @@ class FillGaps(ColumnTransform):
             for col in check_columns(data, cols)
         }
         data = super().execute(data, cols, params)
+        if any(missing.values()):
+            method = (params or {}).get("method", "linear")
+            counts = ", ".join(f"{count} in '{col}'" for col, count in missing.items() if count)
+            log.warning(tag, f"'{data.id}': missing values were filled ({method}): {counts}")
         earlier = (data.metadata or {}).get("filled_samples", {})
         # A new dict, because loaders may share one metadata dict between data sets.
         data.metadata = {
