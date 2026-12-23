@@ -78,6 +78,7 @@ class ColumnTransform(TimeSeriesOperation):
 
     needs_sample_rate: bool = False
     default_suffix: str = ""
+    accepts_gaps: bool = False
 
     @abstractmethod
     def _transform(self, *args: Any, **kwargs: Any) -> np.ndarray:
@@ -159,7 +160,10 @@ class ColumnTransform(TimeSeriesOperation):
             options[SAMPLE_RATE_KEY] = resolve_sample_rate(data, rate)
 
         results = [
-            pl.Series(col + suffix, self._transform(column_values(data, col), **options))
+            pl.Series(
+                col + suffix,
+                self._transform(column_values(data, col, self.accepts_gaps), **options),
+            )
             for col in cols
         ]
         data.time_data = data.time_data.with_columns(results)

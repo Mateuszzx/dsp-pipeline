@@ -48,7 +48,7 @@ def check_columns(data: DataInterface, cols: list[str] | None) -> list[str]:
     return cols
 
 
-def as_signal(x: Any, name: str = "Signal") -> np.ndarray:
+def as_signal(x: Any, name: str = "Signal", gaps: bool = False) -> np.ndarray:
     """
     Convert array-like data to a one-dimensional float array.
 
@@ -58,6 +58,8 @@ def as_signal(x: Any, name: str = "Signal") -> np.ndarray:
         Array, list, or Pandas or Polars Series.
     name : str
         What to call the data in error messages.
+    gaps : bool
+        Accept null, NaN and infinite values.
 
     Returns
     -------
@@ -77,10 +79,10 @@ def as_signal(x: Any, name: str = "Signal") -> np.ndarray:
     if values.size == 0:
         raise ValueError(f"{name} is empty.")
     bad = np.flatnonzero(~np.isfinite(values))
-    if bad.size:
+    if bad.size and not gaps:
         raise ValueError(
             f"{name} contains null, NaN or infinite values: {bad.size} of {values.size}, "
-            f"the first at row {bad[0]}.",
+            f"the first at row {bad[0]}. The operation 'fill_gaps' can replace them.",
         )
     return values
 
@@ -108,7 +110,7 @@ def check_rate(value: Any) -> float:
     return rate
 
 
-def column_values(data: DataInterface, col: str) -> np.ndarray:
+def column_values(data: DataInterface, col: str, gaps: bool = False) -> np.ndarray:
     """
     Get a time data column as a float array.
 
@@ -116,6 +118,8 @@ def column_values(data: DataInterface, col: str) -> np.ndarray:
     ----------
     data : DataInterface
     col : str
+    gaps : bool
+        Accept null, NaN and infinite values.
 
     Returns
     -------
@@ -133,7 +137,7 @@ def column_values(data: DataInterface, col: str) -> np.ndarray:
             text = series.filter(series.cast(pl.Float64, strict=False).is_null()).drop_nulls()
             example = f"; it contains {text[0]!r}" if len(text) else ""
         raise ValueError(f"Column '{col}' is not numeric (dtype {series.dtype}){example}.")
-    return as_signal(series.cast(pl.Float64).to_numpy(), f"Column '{col}'")
+    return as_signal(series.cast(pl.Float64).to_numpy(), f"Column '{col}'", gaps)
 
 
 def time_in_seconds(data: DataInterface) -> np.ndarray:

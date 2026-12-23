@@ -7,6 +7,7 @@ from .convolve import Convolve
 from .decimate import Decimate
 from .derivative import Derivative
 from .detrend import Detrend
+from .fill_gaps import FillGaps
 from .fir_filter import FirFilter
 from .hilbert import Hilbert
 from .iir_filter import IirFilter
@@ -24,6 +25,7 @@ __all__ = [
     "Decimate",
     "Derivative",
     "Detrend",
+    "FillGaps",
     "FirFilter",
     "Hilbert",
     "IirFilter",

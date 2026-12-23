@@ -34,6 +34,7 @@ from dsp_pipeline.instructions.time_operations import (
     Decimate,
     Derivative,
     Detrend,
+    FillGaps,
     FirFilter,
     Hilbert,
     IirFilter,
@@ -53,6 +54,7 @@ __all__ = [
     "detrend",
     "dwt",
     "fft",
+    "fill_gaps",
     "fir_filter",
     "hilbert",
     "iir_filter",
@@ -132,7 +134,7 @@ def _function[**P, R](
     def function(x: ArrayLike, *args: P.args, **kwargs: P.kwargs) -> R:
         """Check the input and run the calculation."""
         given: dict[str, Any] = signature.bind(x, *args, **kwargs).arguments
-        values = as_signal(x)
+        values = as_signal(x, gaps=getattr(operation, "accepts_gaps", False))
         rate = given.get("sample_rate")
         if rate is not None:
             check_rate(rate)
@@ -213,6 +215,7 @@ def bode(
 # Return an array of the same length. peak_finding returns a boolean mask.
 convolve = _function(Convolve()._transform, "convolve", Convolve.__doc__ or "")
 derivative = _function(Derivative()._transform, "derivative", Derivative.__doc__ or "")
+fill_gaps = _function(FillGaps()._transform, "fill_gaps", FillGaps.__doc__ or "")
 fir_filter = _function(FirFilter()._transform, "fir_filter", FirFilter.__doc__ or "")
 hilbert = _function(Hilbert()._transform, "hilbert", Hilbert.__doc__ or "")
 iir_filter = _function(IirFilter()._transform, "iir_filter", IirFilter.__doc__ or "")

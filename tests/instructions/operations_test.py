@@ -59,7 +59,7 @@ def test_all_operations_are_registered_on_import(tmp_path):
         [sys.executable, "-c", code], capture_output=True, text=True, check=True, env=env, cwd=tmp_path,
     )
     assert out.stdout.splitlines()[-1].split() == sorted(
-        "basic_export bode convolve cwt decimate derivative detrend dwt fft fir_filter hilbert "
+        "basic_export bode convolve cwt decimate derivative detrend dwt fft fill_gaps fir_filter hilbert "
         "iir_filter integral mean medfilt peak_finding plot_bode plot_histogram plot_psd plot_scalogram "
         "plot_signal plot_spectrogram plot_spectrum resample savgol_filter std stft welch".split(),
     )

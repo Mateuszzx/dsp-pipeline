@@ -205,6 +205,25 @@ before any file is read. The functions in `dsp` make the same checks and raise `
   (not available for `detrend`, `decimate` and `resample`).
 - `decimate` and `resample` drop the columns you do not list.
 
+### Missing samples
+
+Operations reject signals with missing values. Fill short gaps first:
+
+```python
+Pipeline().add("fill_gaps", "vibration", method="linear", max_gap=10).add("fft", "vibration")
+```
+
+| `method` | Fills with |
+|---|---|
+| `"linear"` (default) | a straight line between the samples around the gap |
+| `"previous"` | the last value before the gap |
+| `"neighbors"` | the mean of the nearest samples (`neighbors=4`), closer ones count more |
+| `"median"` | the median of the whole signal |
+| `"zero"` | zeros |
+
+A gap longer than `max_gap` samples stops with an error. `result.metadata["filled_samples"]` tells how
+many values were filled. This is for empty values in existing rows; missing rows are not added.
+
 ## Add your own algorithm
 
 Write a function and put `@algorithm()` above it. This works in any project; you do not need to
