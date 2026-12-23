@@ -2,6 +2,8 @@
 Continuous wavelet transform of time series.
 """
 
+from typing import Any
+
 import numpy as np
 import polars as pl
 import pywt
@@ -9,6 +11,7 @@ import pywt
 from dsp_pipeline.instructions import register_instruction
 from dsp_pipeline.instructions._columnwise import ColumnAnalysis
 from dsp_pipeline.instructions.parameters import ContinuousWavelet, Count, Positive
+from dsp_pipeline.instructions.planning import SignalInfo
 from dsp_pipeline.instructions.time_frequency_analysis.time_frequency import (
     TimeFrequencyOperation,
 )
@@ -38,6 +41,68 @@ class CWT(ColumnAnalysis, TimeFrequencyOperation):
     result_attribute = "time_frequency_data"
     result_keys = ["time", "frequency"]
 
+    def check_signal(
+        self,
+        cols: list[str] | None,
+        params: dict[str, Any],
+        info: SignalInfo,
+    ) -> SignalInfo:
+        """
+        Check that the operation can work on a signal, before anything is processed.
+
+        Parameters
+        ----------
+        cols : list[str] | None
+        params : dict[str, Any]
+        info : SignalInfo
+
+        Returns
+        -------
+        SignalInfo
+        """
+        if info.sample_rate is not None:
+            low, high = params["min_frequency"], params["max_frequency"]
+            if low is not None or info.size is not None:
+                self._frequency_range(low, high, info.sample_rate, info.size or 0)
+            elif high is not None:
+                self._frequency_range(high / 2, high, info.sample_rate, 0)
+        return super().check_signal(cols, params, info)
+
+    @staticmethod
+    def _frequency_range(
+        low: float | None,
+        high: float | None,
+        sample_rate: float,
+        size: int,
+    ) -> tuple[float, float]:
+        """
+        Fill in and check the frequency range.
+
+        Parameters
+        ----------
+        low : float | None
+        high : float | None
+        sample_rate : float
+        size : int
+            Number of samples; only used if ``low`` is None.
+
+        Returns
+        -------
+        tuple[float, float]
+
+        Raises
+        ------
+        ValueError
+            If the range is empty or exceeds half the sample rate.
+        """
+        low = 4 * sample_rate / size if low is None else low
+        high = 0.4 * sample_rate if high is None else high
+        if not 0 < low < high <= sample_rate / 2:
+            raise ValueError(
+                f"Invalid CWT frequency range {low:g} - {high:g} Hz at {sample_rate:g} Hz.",
+            )
+        return low, high
+
     def _analyze(
         self,
         x: np.ndarray,
@@ -66,10 +131,7 @@ class CWT(ColumnAnalysis, TimeFrequencyOperation):
         -------
         pl.DataFrame
         """
-        low = 4 * sample_rate / x.size if min_frequency is None else min_frequency
-        high = 0.4 * sample_rate if max_frequency is None else max_frequency
-        if not 0 < low < high <= sample_rate / 2:
-            raise ValueError(f"Invalid CWT frequency range {low} - {high} Hz at {sample_rate} Hz.")
+        low, high = self._frequency_range(min_frequency, max_frequency, sample_rate, x.size)
         frequency = np.geomspace(low, high, n_frequencies)
         scales = pywt.frequency2scale(wavelet, frequency / sample_rate)
         coefficients, _ = pywt.cwt(x, scales, wavelet, method="fft")

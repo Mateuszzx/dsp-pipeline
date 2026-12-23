@@ -9,6 +9,7 @@ from scipy import signal
 
 from dsp_pipeline.instructions import register_instruction
 from dsp_pipeline.instructions.parameters import Count, CountOrZero
+from dsp_pipeline.instructions.planning import SignalInfo, require_size
 from dsp_pipeline.instructions.time_operations.time_series import ColumnTransform
 
 
@@ -43,6 +44,28 @@ class SavgolFilter(ColumnTransform):
         """
         if params["polyorder"] >= params["window_length"]:
             raise ValueError("'polyorder' should be less than 'window_length'")
+
+    def check_signal(
+        self,
+        cols: list[str] | None,
+        params: dict[str, Any],
+        info: SignalInfo,
+    ) -> SignalInfo:
+        """
+        Check that the operation can work on a signal, before anything is processed.
+
+        Parameters
+        ----------
+        cols : list[str] | None
+        params : dict[str, Any]
+        info : SignalInfo
+
+        Returns
+        -------
+        SignalInfo
+        """
+        require_size(info, params["window_length"], f"window_length={params['window_length']}")
+        return super().check_signal(cols, params, info)
 
     def _transform(
         self,

@@ -16,6 +16,7 @@ from matplotlib.figure import Figure
 from dsp_pipeline.data import DataInterface
 from dsp_pipeline.instructions.instruction import register_instruction
 from dsp_pipeline.instructions.parameters import Parameters, parameters_of
+from dsp_pipeline.instructions.planning import SignalInfo, require_columns
 from dsp_pipeline.instructions.visualize import drawing
 from dsp_pipeline.instructions.visualize.visualizer import IVisualizer
 
@@ -64,6 +65,8 @@ class PlotOperation(IVisualizer):
     Base for plots. Subclasses only choose the drawing function.
     """
 
+    reads_time_data: bool = False
+
     @staticmethod
     @abstractmethod
     def _draw(*args: Any, **kwargs: Any) -> None:
@@ -75,6 +78,29 @@ class PlotOperation(IVisualizer):
         args : Any
         kwargs : Any
         """
+
+    def check_signal(
+        self,
+        cols: list[str] | None,
+        params: dict[str, Any],
+        info: SignalInfo,
+    ) -> SignalInfo:
+        """
+        Check that the operation can work on a signal, before anything is processed.
+
+        Parameters
+        ----------
+        cols : list[str] | None
+        params : dict[str, Any]
+        info : SignalInfo
+
+        Returns
+        -------
+        SignalInfo
+        """
+        if self.reads_time_data:
+            require_columns(cols, info)
+        return info
 
     def accepted_parameters(self) -> Parameters:
         """
@@ -158,6 +184,7 @@ def finish(figure: Figure, title: str | None, path: str | Path | None) -> None:
 class SignalPlot(PlotOperation):
     __doc__ = _document(drawing.draw_signal)
     instruction_name = "plot_signal"
+    reads_time_data = True
     _draw = staticmethod(drawing.draw_signal)
 
 
@@ -200,4 +227,5 @@ class BodePlot(PlotOperation):
 class HistogramPlot(PlotOperation):
     __doc__ = _document(drawing.draw_histogram)
     instruction_name = "plot_histogram"
+    reads_time_data = True
     _draw = staticmethod(drawing.draw_histogram)

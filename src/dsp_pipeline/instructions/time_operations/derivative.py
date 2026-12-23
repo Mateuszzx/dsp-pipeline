@@ -2,10 +2,13 @@
 Numerical differentiation of time series.
 """
 
+from typing import Any
+
 import numpy as np
 
 from dsp_pipeline.instructions import register_instruction
 from dsp_pipeline.instructions.parameters import Count
+from dsp_pipeline.instructions.planning import SignalInfo, require_size
 from dsp_pipeline.instructions.time_operations.time_series import ColumnTransform
 
 
@@ -22,6 +25,28 @@ class Derivative(ColumnTransform):
 
     instruction_name = "derivative"
     needs_sample_rate = True
+
+    def check_signal(
+        self,
+        cols: list[str] | None,
+        params: dict[str, Any],
+        info: SignalInfo,
+    ) -> SignalInfo:
+        """
+        Check that the operation can work on a signal, before anything is processed.
+
+        Parameters
+        ----------
+        cols : list[str] | None
+        params : dict[str, Any]
+        info : SignalInfo
+
+        Returns
+        -------
+        SignalInfo
+        """
+        require_size(info, 2, "a derivative")
+        return super().check_signal(cols, params, info)
 
     def _transform(
         self,

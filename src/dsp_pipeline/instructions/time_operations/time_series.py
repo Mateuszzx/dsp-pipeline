@@ -3,6 +3,7 @@ This module contains the TimeSeriesOperation class for defining time series oper
 """
 
 from abc import abstractmethod
+from dataclasses import replace
 from typing import Any
 
 import numpy as np
@@ -23,6 +24,7 @@ from dsp_pipeline.instructions.parameters import (
     Parameters,
     parameters_of,
 )
+from dsp_pipeline.instructions.planning import SignalInfo, require_columns
 from dsp_pipeline.logger import LibraryLogger
 
 log = LibraryLogger()
@@ -93,6 +95,30 @@ class ColumnTransform(TimeSeriesOperation):
         -------
         np.ndarray
         """
+
+    def check_signal(
+        self,
+        cols: list[str] | None,
+        params: dict[str, Any],
+        info: SignalInfo,
+    ) -> SignalInfo:
+        """
+        Check that the operation can work on a signal, before anything is processed.
+
+        Parameters
+        ----------
+        cols : list[str] | None
+        params : dict[str, Any]
+        info : SignalInfo
+
+        Returns
+        -------
+        SignalInfo
+        """
+        new = [f"{col}{params['suffix'] or ''}" for col in require_columns(cols, info)]
+        if info.columns is None:
+            return info
+        return replace(info, columns=tuple(dict.fromkeys([*info.columns, *new])))
 
     def accepted_parameters(self) -> Parameters:
         """
@@ -183,6 +209,8 @@ class RateChange(TimeSeriesOperation):
     time column is rebuilt and ``metadata["sample_rate"]`` is updated.
     """
 
+    needs_sample_rate = True
+
     @abstractmethod
     def _change_rate(self, *args: Any, **kwargs: Any) -> tuple[np.ndarray, float]:
         """
@@ -200,6 +228,56 @@ class RateChange(TimeSeriesOperation):
         tuple[np.ndarray, float]
             New values and new sample rate in Hz.
         """
+
+    def check_signal(
+        self,
+        cols: list[str] | None,
+        params: dict[str, Any],
+        info: SignalInfo,
+    ) -> SignalInfo:
+        """
+        Check that the operation can work on a signal, before anything is processed.
+
+        Parameters
+        ----------
+        cols : list[str] | None
+        params : dict[str, Any]
+        info : SignalInfo
+
+        Returns
+        -------
+        SignalInfo
+        """
+        kept = require_columns(cols, info)
+        if info.columns is not None:
+            kept = [col for col in info.columns if col in kept or col == TIME_COLUMN]
+        rate = size = None
+        if info.sample_rate is not None:
+            rate, size = self._new_rate_and_size(params, info.sample_rate, info.size)
+        columns = None if info.columns is None else tuple(kept)
+        return SignalInfo(columns, rate, size)
+
+    def _new_rate_and_size(
+        self,
+        params: dict[str, Any],
+        rate: float,
+        size: int | None,
+    ) -> tuple[float | None, int | None]:
+        """
+        Predict the sample rate and length after the operation. Unknown by default.
+
+        Parameters
+        ----------
+        params : dict[str, Any]
+        rate : float
+        size : int | None
+            None if unknown.
+
+        Returns
+        -------
+        tuple[float | None, int | None]
+        """
+        return None, None
 
     def accepted_parameters(self) -> Parameters:
         """

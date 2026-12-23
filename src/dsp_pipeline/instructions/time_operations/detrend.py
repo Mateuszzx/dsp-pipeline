@@ -9,6 +9,7 @@ from scipy.signal import detrend as scipy_detrend
 
 from dsp_pipeline.instructions import register_instruction
 from dsp_pipeline.instructions.parameters import Parameters, parameters_of
+from dsp_pipeline.instructions.planning import SignalInfo, require_columns
 from dsp_pipeline.instructions.time_operations import TimeSeriesOperation
 from dsp_pipeline.logger import LibraryLogger
 
@@ -42,6 +43,28 @@ class Detrend(TimeSeriesOperation):
             f"Initialized Detrend operation with instruction name '{self.instruction_name}' \
 				and type '{self.instruction_type}'",
         )
+
+    def check_signal(
+        self,
+        cols: list[str] | None,
+        params: dict[str, Any],
+        info: SignalInfo,
+    ) -> SignalInfo:
+        """
+        Check that the operation can work on a signal, before anything is processed.
+
+        Parameters
+        ----------
+        cols : list[str] | None
+        params : dict[str, Any]
+        info : SignalInfo
+
+        Returns
+        -------
+        SignalInfo
+        """
+        require_columns(cols, info)
+        return info
 
     def accepted_parameters(self) -> Parameters:
         """

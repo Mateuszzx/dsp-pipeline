@@ -178,6 +178,32 @@ def check_parameters(name: str, operation: Any, params: Mapping[str, Any]) -> di
     return checked
 
 
+def with_defaults(operation: Any, params: Mapping[str, Any]) -> dict[str, Any] | None:
+    """
+    Add the default values to the parameters of an operation.
+
+    Parameters
+    ----------
+    operation : Any
+    params : Mapping[str, Any]
+
+    Returns
+    -------
+    dict[str, Any] | None
+        None if the operation does not declare its parameters, or a required one is missing.
+    """
+    declare = getattr(operation, "accepted_parameters", None)
+    accepted: Parameters | None = declare() if declare else None
+    if accepted is None:
+        return None
+    complete = {
+        name: parameter.default
+        for name, parameter in accepted.items()
+        if parameter.kind is not inspect.Parameter.VAR_KEYWORD
+    } | dict(params)
+    return None if inspect.Parameter.empty in complete.values() else complete
+
+
 def _convert(parameter: inspect.Parameter, value: Any) -> Any:
     """
     Check one value and convert it to the declared type.

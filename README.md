@@ -180,8 +180,15 @@ iir_filter: unknown parameter 'cutof', did you mean 'cutoff'?
 iir_filter: 'btype' should be 'lowpass', 'highpass', 'bandpass' or 'bandstop', got 'low-pass'
 ```
 
-Values that depend on the data, such as a cutoff above half the sample rate, are checked during the
-run.
+What depends on the data is checked for all steps before the first one runs: the columns, the length
+of the signal and the sample rate, also after `decimate` and `resample`:
+
+```
+Step 3 (iir_filter) cannot work for 'motor': 'cutoff' should be below half the sample rate (50 Hz), got 60 Hz
+```
+
+If you pass `sample_rate` to `read()` or `process_many()`, or set it in the YAML file, this happens
+before any file is read. The functions in `dsp` make the same checks and raise `ValueError`.
 
 ## Your data
 

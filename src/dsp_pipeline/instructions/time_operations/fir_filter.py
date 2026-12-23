@@ -9,6 +9,7 @@ from scipy import signal
 
 from dsp_pipeline.instructions import register_instruction
 from dsp_pipeline.instructions.parameters import Band, Count, Cutoff, Window, check_band
+from dsp_pipeline.instructions.planning import SignalInfo, require_below_nyquist, require_size
 from dsp_pipeline.instructions.time_operations.time_series import ColumnTransform
 
 
@@ -52,6 +53,30 @@ class FirFilter(ColumnTransform):
         check_band(params)
         if params["btype"] in ("highpass", "bandstop") and params["numtaps"] % 2 == 0:
             raise ValueError(f"'numtaps' should be odd for btype '{params['btype']}'")
+
+    def check_signal(
+        self,
+        cols: list[str] | None,
+        params: dict[str, Any],
+        info: SignalInfo,
+    ) -> SignalInfo:
+        """
+        Check that the operation can work on a signal, before anything is processed.
+
+        Parameters
+        ----------
+        cols : list[str] | None
+        params : dict[str, Any]
+        info : SignalInfo
+
+        Returns
+        -------
+        SignalInfo
+        """
+        require_below_nyquist("cutoff", params["cutoff"], info)
+        if params["zero_phase"]:
+            require_size(info, 3 * params["numtaps"] + 1, f"numtaps={params['numtaps']}")
+        return super().check_signal(cols, params, info)
 
     def _transform(
         self,

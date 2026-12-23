@@ -23,14 +23,17 @@ import polars as pl
 from numpy.typing import ArrayLike
 from scipy.signal import detrend as scipy_detrend
 
+from dsp_pipeline.instructions import Operation
 from dsp_pipeline.instructions._columnwise import as_signal, check_rate
 from dsp_pipeline.instructions.frequency_analysis import FFT, Bode, Welch
-from dsp_pipeline.instructions.parameters import Window
+from dsp_pipeline.instructions.parameters import Window, check_parameters, with_defaults
+from dsp_pipeline.instructions.planning import SignalInfo
 from dsp_pipeline.instructions.time_frequency_analysis import CWT, DWT, STFT
 from dsp_pipeline.instructions.time_operations import (
     Convolve,
     Decimate,
     Derivative,
+    Detrend,
     FirFilter,
     Hilbert,
     IirFilter,
@@ -63,6 +66,46 @@ __all__ = [
 ]
 
 
+def _check(
+    name: str,
+    operation: Operation,
+    params: dict[str, Any],
+    sample_rate: float | None,
+    size: int,
+) -> dict[str, Any]:
+    """
+    Check parameters by themselves and against the signal, like a pipeline does.
+
+    Parameters
+    ----------
+    name : str
+    operation : Operation
+    params : dict[str, Any]
+    sample_rate : float | None
+        In Hz. None if the function does not use it.
+    size : int
+        Number of samples.
+
+    Returns
+    -------
+    dict[str, Any]
+        The parameters, converted to the declared types.
+
+    Raises
+    ------
+    ValueError
+        If the operation cannot work.
+    """
+    own = {key: value for key, value in params.items() if key not in ("sample_rate", "start")}
+    checked = check_parameters(name, operation, own)
+    complete = with_defaults(operation, checked) or checked
+    try:
+        operation.check_signal(["x", "y"], complete, SignalInfo(None, sample_rate, size))
+    except ValueError as error:
+        raise ValueError(f"{name}: {error}") from error
+    return checked
+
+
 def _function[**P, R](
     method: Callable[Concatenate[np.ndarray, P], R],
     name: str,
@@ -83,14 +126,19 @@ def _function[**P, R](
         Function with the same parameters as the method.
     """
     signature = inspect.signature(method)
+    operation: Operation = getattr(method, "__self__")  # noqa: B009
 
     @functools.wraps(method)
     def function(x: ArrayLike, *args: P.args, **kwargs: P.kwargs) -> R:
         """Check the input and run the calculation."""
         given: dict[str, Any] = signature.bind(x, *args, **kwargs).arguments
-        if "sample_rate" in given:
-            check_rate(given["sample_rate"])
-        return method(as_signal(x), *args, **kwargs)
+        values = as_signal(x)
+        rate = given.get("sample_rate")
+        if rate is not None:
+            check_rate(rate)
+        checked = _check(name, operation, kwargs, rate, values.size)
+        kwargs.update(checked)
+        return method(values, *args, **kwargs)
 
     function.__name__ = function.__qualname__ = name
     function.__module__ = __name__
@@ -112,6 +160,7 @@ def detrend(x: ArrayLike, *, type: Literal["linear", "constant"] = "linear") -> 
     -------
     np.ndarray
     """
+    check_parameters("detrend", Detrend(), {"type": type})
     return scipy_detrend(as_signal(x), type=type)
 
 
@@ -155,14 +204,10 @@ def bode(
     source, output = as_signal(x), as_signal(y)
     if source.size != output.size:
         raise ValueError(f"Input and output differ in length: {source.size} and {output.size}.")
-    return Bode()._response(
-        source,
-        output,
-        check_rate(sample_rate),
-        window=window,
-        nperseg=nperseg,
-        noverlap=noverlap,
-    )
+    rate = check_rate(sample_rate)
+    params = {"window": window, "nperseg": nperseg, "noverlap": noverlap}
+    checked = _check("bode", Bode(), params, rate, source.size)
+    return Bode()._response(source, output, rate, **checked)
 
 
 # Return an array of the same length. peak_finding returns a boolean mask.

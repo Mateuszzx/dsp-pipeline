@@ -9,6 +9,7 @@ from scipy import signal
 
 from dsp_pipeline.instructions import register_instruction
 from dsp_pipeline.instructions.parameters import Band, Count, Cutoff, Positive, check_band
+from dsp_pipeline.instructions.planning import SignalInfo, require_below_nyquist, require_size
 from dsp_pipeline.instructions.time_operations.time_series import ColumnTransform
 
 
@@ -59,6 +60,54 @@ class IirFilter(ColumnTransform):
             if params[name] is None:
                 raise ValueError(f"ftype '{params['ftype']}' also needs '{name}'")
 
+    def check_signal(
+        self,
+        cols: list[str] | None,
+        params: dict[str, Any],
+        info: SignalInfo,
+    ) -> SignalInfo:
+        """
+        Check that the operation can work on a signal, before anything is processed.
+
+        Parameters
+        ----------
+        cols : list[str] | None
+        params : dict[str, Any]
+        info : SignalInfo
+
+        Returns
+        -------
+        SignalInfo
+        """
+        require_below_nyquist("cutoff", params["cutoff"], info)
+        if params["zero_phase"] and info.sample_rate is not None:
+            names = ("cutoff", "btype", "order", "ftype", "rp", "rs")
+            sos = self._design(info.sample_rate, **{name: params[name] for name in names})
+            # The signal is extended at both ends by this many samples, see scipy sosfiltfilt.
+            zeros = min((sos[:, 2] == 0).sum(), (sos[:, 5] == 0).sum())
+            require_size(info, 3 * (2 * len(sos) + 1 - int(zeros)) + 1, "this filter")
+        return super().check_signal(cols, params, info)
+
+    @staticmethod
+    def _design(sample_rate: float, cutoff: float | list[float], **options: Any) -> np.ndarray:
+        """
+        Calculate the filter.
+
+        Parameters
+        ----------
+        sample_rate : float
+        cutoff : float | list[float]
+        options : Any
+            Other arguments of ``scipy.signal.iirfilter``, with ``order`` for ``N``.
+
+        Returns
+        -------
+        np.ndarray
+            Second order sections.
+        """
+        order = options.pop("order")
+        return signal.iirfilter(order, cutoff, fs=sample_rate, output="sos", **options)
+
     def _transform(
         self,
         x: np.ndarray,
@@ -91,15 +140,14 @@ class IirFilter(ColumnTransform):
         -------
         np.ndarray
         """
-        sos = signal.iirfilter(
-            order,
+        sos = self._design(
+            sample_rate,
             cutoff,
-            rp=rp,
-            rs=rs,
+            order=order,
             btype=btype,
             ftype=ftype,
-            fs=sample_rate,
-            output="sos",
+            rp=rp,
+            rs=rs,
         )
         if zero_phase:
             return signal.sosfiltfilt(sos, x)

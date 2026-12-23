@@ -17,6 +17,7 @@ from dsp_pipeline.instructions._columnwise import (
     resolve_sample_rate,
 )
 from dsp_pipeline.instructions.parameters import SAMPLE_RATE_OPTION, Parameters, parameters_of
+from dsp_pipeline.instructions.planning import SignalInfo, require_columns
 from dsp_pipeline.logger import LibraryLogger
 
 log = LibraryLogger()
@@ -88,6 +89,28 @@ class ColumnStatistic(StatisticsOperation):
         -------
         float
         """
+
+    def check_signal(
+        self,
+        cols: list[str] | None,
+        params: dict[str, Any],
+        info: SignalInfo,
+    ) -> SignalInfo:
+        """
+        Check that the operation can work on a signal, before anything is processed.
+
+        Parameters
+        ----------
+        cols : list[str] | None
+        params : dict[str, Any]
+        info : SignalInfo
+
+        Returns
+        -------
+        SignalInfo
+        """
+        require_columns(cols, info)
+        return info
 
     def accepted_parameters(self) -> Parameters:
         """

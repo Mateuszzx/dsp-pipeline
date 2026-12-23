@@ -2,10 +2,13 @@
 Standard deviation of time series.
 """
 
+from typing import Any
+
 import numpy as np
 
 from dsp_pipeline.instructions import register_instruction
 from dsp_pipeline.instructions.parameters import CountOrZero
+from dsp_pipeline.instructions.planning import SignalInfo, require_size
 from dsp_pipeline.instructions.statistic_analysis.statistics_operation import ColumnStatistic
 
 
@@ -22,6 +25,28 @@ class Std(ColumnStatistic):
     """
 
     instruction_name = "std"
+
+    def check_signal(
+        self,
+        cols: list[str] | None,
+        params: dict[str, Any],
+        info: SignalInfo,
+    ) -> SignalInfo:
+        """
+        Check that the operation can work on a signal, before anything is processed.
+
+        Parameters
+        ----------
+        cols : list[str] | None
+        params : dict[str, Any]
+        info : SignalInfo
+
+        Returns
+        -------
+        SignalInfo
+        """
+        require_size(info, params["ddof"] + 1, f"ddof={params['ddof']}")
+        return super().check_signal(cols, params, info)
 
     def _reduce(self, x: np.ndarray, *, ddof: CountOrZero = 1) -> float:
         """

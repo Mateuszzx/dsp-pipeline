@@ -23,6 +23,8 @@ from dsp_pipeline.instructions._columnwise import (
     SAMPLE_RATE_KEY,
     check_rate,
     check_rate_matches_time,
+    check_step_rate,
+    resolve_sample_rate,
 )
 from dsp_pipeline.instructions.instruction import (
     INSTRUCTION_REGISTER,
@@ -30,7 +32,8 @@ from dsp_pipeline.instructions.instruction import (
     InstructionType,
     execute_instruction,
 )
-from dsp_pipeline.instructions.parameters import Positive, check_parameters
+from dsp_pipeline.instructions.parameters import Positive, check_parameters, with_defaults
+from dsp_pipeline.instructions.planning import SignalInfo
 from dsp_pipeline.logger import LibraryLogger
 from dsp_pipeline.pipeline.parallel import load_operations, operation_sources, ordered_map
 from dsp_pipeline.pipeline.pipeline import IPipeline
@@ -272,6 +275,57 @@ class _Job:
             return Failure(item.id, path, str(error))
 
 
+def _check_steps(
+    steps: list[Instruction],
+    data: DataInterface | None = None,
+    rate: float | None = None,
+) -> None:
+    """
+    Check that all steps can work, before the first one runs.
+
+    Parameters
+    ----------
+    steps : list[Instruction]
+    data : DataInterface | None
+        The data to process. None to check only what does not depend on it.
+    rate : float | None
+        Sample rate in Hz, if it is known without looking at the data.
+
+    Raises
+    ------
+    PipelineError
+        If a step cannot; the message names it.
+    """
+    frame = None if data is None else data.time_data
+    info = SignalInfo(sample_rate=rate)
+    if frame is not None:
+        info = SignalInfo(tuple(frame.columns), rate, frame.height)
+    unchanged = frame is not None
+    subject = "" if data is None else f" for '{data.id}'"
+    for number, step in enumerate(steps, start=1):
+        operation = INSTRUCTION_REGISTER.get(step.operation)
+        params = with_defaults(operation, step.parameters or {})
+        if operation is None or params is None:
+            # It may change the data in any way.
+            info, unchanged = SignalInfo(), False
+            continue
+        try:
+            given = params.get(SAMPLE_RATE_KEY)
+            if given is not None and info.sample_rate is not None:
+                check_step_rate(given, info.sample_rate)
+            elif operation.needs_sample_rate and info.sample_rate is None:
+                known = resolve_sample_rate(data, given) if data and unchanged else given
+                info = replace(info, sample_rate=known)
+            had_rate = info.sample_rate is not None
+            info = operation.check_signal(step.columns, params, info)
+            if had_rate and info.sample_rate is None:
+                unchanged = False  # the new rate is unknown, and not that of the original data
+        except (TypeError, ValueError) as error:
+            raise PipelineError(
+                f"Step {number} ({step.operation}) cannot work{subject}: {error}",
+            ) from error
+
+
 class _Files:
     """Data files that are read one at a time while iterating."""
 
@@ -286,6 +340,7 @@ class _Files:
             Keyword arguments for ``read_data``.
         """
         self.files = [_File(path, options) for path in files]
+        self.sample_rate: float | None = options.get(SAMPLE_RATE_KEY)
 
     def __iter__(self) -> Iterator[DataInterface]:
         """
@@ -439,12 +494,13 @@ class Pipeline(IPipeline):
         if source is None:
             raise PipelineError("No data to process: call read() first, or use process(data).")
         items: Iterable[DataInterface | _File]
+        rate = None
         if isinstance(source, _Files):
-            items = source.files
+            items, rate = source.files, source.sample_rate
         else:
             # Data loaders written for IPipelineBuilder are supported as well.
             items = source.load_data() if hasattr(source, "load_data") else source
-        return self._start(items, workers, processes, on_error)
+        return self._start(items, workers, processes, on_error, rate)
 
     def process_many(
         self,
@@ -498,7 +554,7 @@ class Pipeline(IPipeline):
                     data.id = f"data_{number}"
                 yield data
 
-        return list(self._start(convert(), workers, processes, on_error))
+        return list(self._start(convert(), workers, processes, on_error, sample_rate))
 
     def _start(
         self,
@@ -506,6 +562,7 @@ class Pipeline(IPipeline):
         workers: int,
         processes: bool,
         on_error: OnError,
+        rate: float | None,
     ) -> Iterator[DataInterface]:
         """
         Check the arguments right away, and process the items while iterating.
@@ -516,6 +573,8 @@ class Pipeline(IPipeline):
         workers : int
         processes : bool
         on_error : str
+        rate : float | None
+            Sample rate in Hz of all items, if it is known already.
 
         Returns
         -------
@@ -524,13 +583,14 @@ class Pipeline(IPipeline):
         Raises
         ------
         PipelineError
-            If there are no workers or ``on_error`` is unknown.
+            If there are no workers, ``on_error`` is unknown, or a step cannot work.
         """
         if workers < 1:
             raise PipelineError(f"At least one worker is needed, got {workers}.")
         if on_error not in ("stop", "skip"):
             raise PipelineError(f"on_error must be 'stop' or 'skip', got '{on_error}'.")
         steps = list(self.instruction_set)
+        _check_steps(steps, rate=rate)
         parallel = workers > 1
         sources = operation_sources({s.operation for s in steps}) if parallel and processes else {}
         job = _Job(steps, sources, on_error)
@@ -655,6 +715,8 @@ class Pipeline(IPipeline):
             except (TypeError, ValueError) as error:
                 raise PipelineError(f"Cannot use '{name}': {error}") from error
 
+        _check_steps(self.instruction_set, result, rate)
+
         for number, step in enumerate(self.instruction_set, start=1):
             where = f"Step {number} ({step.operation}) failed for '{name}'"
             started = time.perf_counter()
@@ -747,4 +809,6 @@ class Pipeline(IPipeline):
         if settings.data is not None:
             options = settings.data.model_dump(exclude={"files"}, exclude_unset=True)
             pipeline.read(path.parent / settings.data.files, **options)
+        rate = None if settings.data is None else settings.data.sample_rate
+        _check_steps(pipeline.instruction_set, rate=rate)
         return pipeline

@@ -9,6 +9,7 @@ from enum import Enum
 from typing import Any
 
 from dsp_pipeline.instructions.parameters import Parameters
+from dsp_pipeline.instructions.planning import SignalInfo
 from dsp_pipeline.logger import LibraryLogger
 
 log = LibraryLogger()
@@ -135,6 +136,7 @@ class Operation(ABC):
 
     instruction_name: str
     instruction_type: InstructionType
+    needs_sample_rate: bool = False
 
     @abstractmethod
     def __init__(self):
@@ -161,6 +163,32 @@ class Operation(ABC):
         params : dict[str, Any]
             All parameters, including defaults. Each one is valid by itself.
         """
+
+    def check_signal(
+        self,
+        cols: list[str] | None,
+        params: dict[str, Any],
+        info: SignalInfo,
+    ) -> SignalInfo:
+        """
+        Check that the operation can work on a signal, before anything is processed.
+
+        Only called if ``accepted_parameters`` declares the parameters.
+
+        Parameters
+        ----------
+        cols : list[str] | None
+        params : dict[str, Any]
+            All parameters, including defaults.
+        info : SignalInfo
+            What is known about the signal. Raise a ValueError if the operation cannot work on it.
+
+        Returns
+        -------
+        SignalInfo
+            The same for the signal after the operation.
+        """
+        return info
 
     @abstractmethod
     def execute(

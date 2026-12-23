@@ -2,13 +2,15 @@
 Downsampling of time series by an integer factor.
 """
 
-from typing import Literal
+import math
+from typing import Any, Literal
 
 import numpy as np
 from scipy import signal
 
 from dsp_pipeline.instructions import register_instruction
 from dsp_pipeline.instructions.parameters import Count
+from dsp_pipeline.instructions.planning import SignalInfo, require_size
 from dsp_pipeline.instructions.time_operations.time_series import RateChange
 
 
@@ -26,6 +28,30 @@ class Decimate(RateChange):
     """
 
     instruction_name = "decimate"
+
+    def _new_rate_and_size(
+        self,
+        params: dict[str, Any],
+        rate: float,
+        size: int | None,
+    ) -> tuple[float, int | None]:
+        """
+        Predict the sample rate and length after the operation.
+
+        Parameters
+        ----------
+        params : dict[str, Any]
+        rate : float
+        size : int | None
+
+        Returns
+        -------
+        tuple[float, int | None]
+        """
+        factor = params["factor"]
+        if factor > 1 and params["ftype"] == "iir":
+            require_size(SignalInfo(size=size), 28, "decimation")
+        return rate / factor, None if size is None else math.ceil(size / factor)
 
     def _change_rate(
         self,

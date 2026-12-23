@@ -14,6 +14,7 @@ import polars as pl
 
 from dsp_pipeline.data import DataInterface
 from dsp_pipeline.instructions.parameters import SAMPLE_RATE_OPTION, Parameters, parameters_of
+from dsp_pipeline.instructions.planning import SignalInfo, require_columns
 
 TIME_COLUMN = "time"
 SAMPLE_RATE_KEY = "sample_rate"
@@ -228,6 +229,29 @@ def check_rate_matches_time(data: DataInterface, rate: float) -> None:
     raise ValueError(f"{message}. Correct one of them, or remove the '{TIME_COLUMN}' column.")
 
 
+def check_step_rate(value: float, known: float) -> None:
+    """
+    Check that the sample rate given for a step is that of the data.
+
+    Parameters
+    ----------
+    value : float
+        Sample rate of the step in Hz.
+    known : float
+        Sample rate of the data in Hz.
+
+    Raises
+    ------
+    ValueError
+        If it is not.
+    """
+    if not _same_rate(check_rate(value), check_rate(known)):
+        raise ValueError(
+            f"The step sets a sample rate of {value:g} Hz, but the data has {known:g} Hz. "
+            "Remove it from the step; the rate of the data is used automatically.",
+        )
+
+
 def resolve_sample_rate(data: DataInterface, value: float | None = None) -> float:
     """
     Find the sample rate and store it in ``metadata["sample_rate"]``.
@@ -252,15 +276,8 @@ def resolve_sample_rate(data: DataInterface, value: float | None = None) -> floa
         not uniform.
     """
     known = (data.metadata or {}).get(SAMPLE_RATE_KEY)
-    if (
-        value is not None
-        and known is not None
-        and not _same_rate(check_rate(value), check_rate(known))
-    ):
-        raise ValueError(
-            f"The step sets a sample rate of {value:g} Hz, but the data has {known:g} Hz. "
-            "Remove it from the step; the rate of the data is used automatically.",
-        )
+    if value is not None and known is not None:
+        check_step_rate(value, known)
     if value is None:
         value = known
     if value is not None:
@@ -373,6 +390,7 @@ class ColumnAnalysis:
 
     result_attribute: str
     result_keys: list[str]
+    needs_sample_rate = True
 
     def _analyze(self, *args: Any, **kwargs: Any) -> pl.DataFrame:
         """
@@ -395,6 +413,28 @@ class ColumnAnalysis:
             If not implemented by the subclass.
         """
         raise NotImplementedError("Subclasses must implement the _analyze method.")
+
+    def check_signal(
+        self,
+        cols: list[str] | None,
+        params: dict[str, Any],
+        info: SignalInfo,
+    ) -> SignalInfo:
+        """
+        Check that the operation can work on a signal, before anything is processed.
+
+        Parameters
+        ----------
+        cols : list[str] | None
+        params : dict[str, Any]
+        info : SignalInfo
+
+        Returns
+        -------
+        SignalInfo
+        """
+        require_columns(cols, info)
+        return info
 
     def accepted_parameters(self) -> Parameters:
         """

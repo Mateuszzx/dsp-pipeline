@@ -71,7 +71,7 @@ def test_read_files_without_header(tmp_path):
 @pytest.mark.parametrize(
     "step,message", [
         (("detrend",), "no columns given"),
-        (("detrend", "y"), r"Step 1 \(detrend\) failed for 'data'.*\['time', 'x'\]"),
+        (("detrend", "y"), r"Step 1 \(detrend\) cannot work for 'data'.*\['time', 'x'\]"),
         (("iir_filter", "x"), "cutoff"),
     ],
 )

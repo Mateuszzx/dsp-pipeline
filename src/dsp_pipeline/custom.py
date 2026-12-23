@@ -134,7 +134,7 @@ def _register(function: Callable[..., Any], kind: Kind, name: str) -> None:
         "accepted_parameters": lambda self: accepted,
         "instruction_name": name,
         "source": (function.__module__, getattr(function, "__qualname__", name)),
-        "needs_sample_rate": SAMPLE_RATE_KEY in parameters,
+        "needs_sample_rate": SAMPLE_RATE_KEY in parameters or kind in _ANALYSES,
         "__doc__": f"{name}{inspect.signature(function)}\n\n{inspect.getdoc(function) or ''}",
         "__module__": function.__module__,
     }

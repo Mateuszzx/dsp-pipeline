@@ -27,6 +27,7 @@ from dsp_pipeline.instructions.parameters import (
     check_segments,
     parameters_of,
 )
+from dsp_pipeline.instructions.planning import SignalInfo, require_columns, require_size
 
 
 @register_instruction
@@ -50,7 +51,32 @@ class Bode(FrequencyOperation):
     """
 
     instruction_name = "bode"
+    needs_sample_rate = True
     check_combination = staticmethod(check_segments)
+
+    def check_signal(
+        self,
+        cols: list[str] | None,
+        params: dict[str, Any],
+        info: SignalInfo,
+    ) -> SignalInfo:
+        """
+        Check that the operation can work on a signal, before anything is processed.
+
+        Parameters
+        ----------
+        cols : list[str] | None
+        params : dict[str, Any]
+        info : SignalInfo
+
+        Returns
+        -------
+        SignalInfo
+        """
+        if len(require_columns(cols, info)) < 2:
+            raise ValueError("Bode needs an input column and at least one output column.")
+        require_size(info, params["nperseg"] + 1, f"nperseg={params['nperseg']}")
+        return info
 
     def accepted_parameters(self) -> Parameters:
         """
