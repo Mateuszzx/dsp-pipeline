@@ -1,34 +1,56 @@
-@startuml
+@startuml working_scheme
+
+title How a pipeline runs
 
 start
-:Create Pipeline Instance;
-partition load_params{
-fork
-:Load Data and Metadata;
-:Create set of DataClasses;
-fork again
-:Load Operations;
-:Create set of OperationClasses;
-fork again
-:Load Visualizations;
-:Create set of VisualizationClasses;
-fork again
-:Load Exporters;
-:Create set of ExporterClasses;
-end merge
-}
-partition process_data{
-repeat
-:Ingest Operation;
-repeat
-:Ingest Data;
-:Process Data;
-repeat while (Data to process?)
-repeat while (Operation to ingest?)
+
+partition "Set up" {
+    :Create a Pipeline with add(),
+    or load a YAML file with from_yaml();
+    :Check the parameters of each step;
+    note right
+        A mistake stops here,
+        before any data is read.
+    end note
+    :Choose the files with read();
 }
 
-:Visualize Data;
-:Export Data;
+partition "Start: run() or stream()" {
+    :Check all steps against the
+    sample rate, if it is given;
+}
+
+partition "Process each file, several at once with workers" {
+    while (Another file?) is (yes)
+        :Read the file;
+        :Check that its sample rate fits the time column;
+        :Check all steps against its columns,
+        length and sample rate;
+        while (Another step?) is (yes)
+            :Run the operation: calculate, plot or export;
+            note right
+                The first error ends the work on this
+                file, also while reading or checking.
+            end note
+        endwhile (no)
+        if (Did anything fail?) then (no)
+            :Return the result;
+        elseif (on_error) then ("skip")
+            :Add it to failures and log it;
+        else ("stop")
+            :Raise PipelineError;
+            stop
+        endif
+    endwhile (no)
+}
+
+:Save the results with save_results(),
+or use them in your program;
+note right
+    The command line saves the results,
+    and failures.csv with --skip-errors.
+end note
+
 stop
 
 @enduml
