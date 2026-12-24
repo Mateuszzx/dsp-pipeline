@@ -11,9 +11,9 @@ lines of code or a YAML file.
    result = Pipeline().add("detrend", "vibration").add("fft", "vibration").process("motor.csv")
    plots.spectrum(result, "vibration", path="spectrum.png")
 
-* `Source code and README <https://github.com/Mateuszzx/dsp_pipeline>`_
-* `Changelog <https://github.com/Mateuszzx/dsp_pipeline/blob/main/CHANGELOG.md>`_
-* `Test coverage report <https://mateuszzx.github.io/dsp_pipeline/coverage/>`_
+* `Source code and README <https://github.com/Mateuszzx/dsp-pipeline>`_
+* `Changelog <https://github.com/Mateuszzx/dsp-pipeline/blob/main/CHANGELOG.md>`_
+* `Test coverage report <https://mateuszzx.github.io/dsp-pipeline/coverage/>`_
 
 .. toctree::
    :maxdepth: 2

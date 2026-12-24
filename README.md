@@ -1,13 +1,13 @@
 # dsp_pipeline
 
-[![Tests](https://github.com/Mateuszzx/dsp_pipeline/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/Mateuszzx/dsp_pipeline/actions/workflows/tests.yml)
-[![Pytest coverage](https://img.shields.io/endpoint?url=https://mateuszzx.github.io/dsp_pipeline/coverage.json&label=pytest%20coverage&logo=pytest)](https://mateuszzx.github.io/dsp_pipeline/coverage/)
-[![Documentation coverage](https://mateuszzx.github.io/dsp_pipeline/interrogate_badge.svg)](https://mateuszzx.github.io/dsp_pipeline/)
+[![Tests](https://github.com/Mateuszzx/dsp-pipeline/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/Mateuszzx/dsp-pipeline/actions/workflows/tests.yml)
+[![Pytest coverage](https://img.shields.io/endpoint?url=https://mateuszzx.github.io/dsp-pipeline/coverage.json&label=pytest%20coverage&logo=pytest)](https://mateuszzx.github.io/dsp-pipeline/coverage/)
+[![Documentation coverage](https://mateuszzx.github.io/dsp-pipeline/interrogate_badge.svg)](https://mateuszzx.github.io/dsp-pipeline/)
 
 Signal analysis pipelines in Python: filter, transform and summarise measured signals with a few
 lines of code or a YAML file.
 
-**[Documentation](https://mateuszzx.github.io/dsp_pipeline/)** · [Changelog](CHANGELOG.md)
+**[Documentation](https://mateuszzx.github.io/dsp-pipeline/)** · [Changelog](CHANGELOG.md)
 
 ## Install
 
