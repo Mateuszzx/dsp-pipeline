@@ -20,6 +20,7 @@ wheels/
 
 # Documentation
 _build/
+/site/
 _sources/
 _static/
 _templates/

@@ -11,6 +11,7 @@ Submodules
 .. toctree::
    :maxdepth: 2
 
+   dsp_pipeline.functions
    dsp_pipeline.data
    dsp_pipeline.instructions
    dsp_pipeline.load

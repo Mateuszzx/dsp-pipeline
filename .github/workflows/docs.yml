@@ -1,0 +1,55 @@
+name: Documentation
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false  # never stop halfway through publishing
+
+jobs:
+  build:
+    name: Build the site
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      MPLBACKEND: Agg
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
+      - name: Install
+        run: uv sync --locked
+      - name: Build the documentation
+        run: uv run --locked sphinx-build -W docs/source site
+      - name: Measure test coverage
+        run: |
+          uv run --locked pytest --cov-report=html:site/coverage
+          total=$(uv run --locked coverage report --format=total)
+          echo "{\"schemaVersion\": 1, \"label\": \"test coverage\", \"message\": \"$total%\", \"color\": \"$([ "$total" -ge 90 ] && echo brightgreen || echo orange)\"}" > site/coverage.json
+      - name: Measure documentation coverage
+        run: uvx interrogate@1.7.0 --config pyproject.toml --generate-badge site src
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf  # v5.0.1
+        with:
+          path: site
+
+  publish:
+    name: Publish to GitHub Pages
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346  # v5.0.1
