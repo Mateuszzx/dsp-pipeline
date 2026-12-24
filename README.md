@@ -329,3 +329,7 @@ GitHub runs the same tests and checks for every pull request and every push to `
 to 3.14, and tests the newest library versions every Monday.
 
 Contributions go through pull requests and should be universal, documented and tested.
+
+## License
+
+[MIT](LICENSE)

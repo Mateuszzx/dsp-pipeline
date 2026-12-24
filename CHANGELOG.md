@@ -3,6 +3,16 @@
 What changed for projects that use `dsp_pipeline`. While the version starts with 0, a new middle
 number may need changes in your code; these are listed under "Check your code".
 
+## 0.4.1 - 2026-12-24
+
+No changes in how the library works.
+
+### Added
+
+- The MIT licence.
+- The documentation and the test coverage report are published at
+  <https://mateuszzx.github.io/dsp-pipeline/>, now with pages for `dsp`, `plots` and the helpers.
+
 ## 0.4.0 - 2026-12-23
 
 ### Added
